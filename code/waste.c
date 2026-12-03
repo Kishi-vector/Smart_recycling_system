@@ -5,7 +5,7 @@
 
 int (*ask_hook)(const char *, const char *) = NULL;
 
-///our decision tree
+/* ================= DECISION TREE ================= */
 static Node radioactive = {NULL, NULL, NULL, "Radioactive", 20};
 static Node biomedical = {NULL, NULL, NULL, "Biomedical", 20};
 static Node chemical = {NULL, NULL, NULL, "Chemical", 18};
@@ -22,9 +22,8 @@ static Node general = {NULL, NULL, NULL, "General waste", 0};
 static Node cardboard = {NULL, NULL, NULL, "Cardboard", 7};
 static Node paper = {NULL, NULL, NULL, "Paper", 7};
 
-
 static Node thick = {"Thick?", &cardboard, &paper, NULL, 0};
-static Node greasy = {"Greasy?", &general, &thick, NULL, 0}; 
+static Node greasy = {"Greasy?", &general, &thick, NULL, 0};
 static Node paperlike = {"Paper-like?", &greasy, &general, NULL, 0};
 
 static Node gardenq = {"Garden?", &garden, &food, NULL, 0};
@@ -44,7 +43,7 @@ static Node radioactiveq = {"Radioactive?", &radioactive, &medical, NULL, 0};
 
 static Node decision_root = {"Hazardous?", &radioactiveq, &electronic, NULL, 0};
 
-int search(const char *k, Node *root) { ///returns points of said category
+int search(const char *k, Node *root) {           /* points of a category */
     if (root == NULL) return 0;
     if (root->category && !strcmp(root->category, k)) return root->points;
     int r = search(k, root->yes);
@@ -52,14 +51,14 @@ int search(const char *k, Node *root) { ///returns points of said category
     return search(k, root->no);
 }
 
-Node *find_leaf(Node *root, const char *cat) { ///finds the tree node of that category
+Node *find_leaf(Node *root, const char *cat) {    /* tree node of a category */
     if (!root) return NULL;
     if (root->category && !strcmp(root->category, cat)) return root;
     Node *l = find_leaf(root->yes, cat);
     return l ? l : find_leaf(root->no, cat);
 }
 
-Node *lca(Node *root, Node *p, Node *q) { ///common ancestor for two nodess
+Node *lca(Node *root, Node *p, Node *q) {         /* common ancestor of two nodes */
     if (!root || root == p || root == q) return root;
     Node *l = lca(root->yes, p, q);
     Node *r = lca(root->no, p, q);
@@ -67,14 +66,15 @@ Node *lca(Node *root, Node *p, Node *q) { ///common ancestor for two nodess
     return l ? l : r;
 }
 
-Node *common_parent(const char *t1, const char *t2) { ///uses lca to find common parent(compound object)
+Node *common_parent(const char *t1, const char *t2) {   /* compound object */
     Node *p = find_leaf(&decision_root, t1);
     Node *q = find_leaf(&decision_root, t2);
     return (p && q) ? lca(&decision_root, p, q) : NULL;
 }
 
-
-#define MAX_ANSWERS 500
+/* ================= SAVED y/n ANSWERS ================= */
+/* answers.txt line: item question y/n   (use _ for spaces in the item) */
+#define MAX_ANSWERS 5000
 
 typedef struct {
     char item[50];
@@ -88,7 +88,6 @@ static int answers_loaded = 0;
 
 void load_answers(void) {
     if (answers_loaded) return;
-
     answers_loaded = 1;
 
     FILE *f = fopen("answers.txt", "r");
@@ -102,10 +101,8 @@ void load_answers(void) {
     while (answer_count < MAX_ANSWERS &&
            fscanf(f, "%49s %49s %7s", item, question, answer) == 3) {
 
-        if (strcmp(answer, "y") != 0 &&
-            strcmp(answer, "Y") != 0 &&
-            strcmp(answer, "n") != 0 &&
-            strcmp(answer, "N") != 0) {
+        if (strcmp(answer, "y") && strcmp(answer, "Y") &&
+            strcmp(answer, "n") && strcmp(answer, "N")) {
             printf("[WARNING] Invalid answer for %s: %s\n", item, question);
             continue;
         }
@@ -115,10 +112,7 @@ void load_answers(void) {
 
         strcpy(answers[answer_count].item, item);
         strcpy(answers[answer_count].question, question);
-
-        answers[answer_count].answer =
-            (answer[0] == 'y' || answer[0] == 'Y');
-
+        answers[answer_count].answer = (answer[0] == 'y' || answer[0] == 'Y');
         answer_count++;
     }
 
@@ -128,14 +122,9 @@ void load_answers(void) {
 
 int lookup_answer(const char *q, const char *item) {
     load_answers();
-
-    for (int i = 0; i < answer_count; i++) {
-        if (strcmp(answers[i].item, item) == 0 &&
-            strcmp(answers[i].question, q) == 0) {
+    for (int i = 0; i < answer_count; i++)
+        if (!strcmp(answers[i].item, item) && !strcmp(answers[i].question, q))
             return answers[i].answer;
-        }
-    }
-
     return -1;
 }
 
@@ -143,26 +132,20 @@ int ask(const char *q, const char *item) {
     if (ask_hook) return ask_hook(q, item);
 
     int r = lookup_answer(q, item);
-
-    if (r != -1)
-        return r;
+    if (r != -1) return r;
 
     printf("[WARNING] Missing answer for: %s - %s\n", item, q);
 
     char c;
-
     do {
         printf("%s: %s (y/n): ", item, q);
-
-        if (scanf(" %c", &c) != 1)
-            return 0;
-
+        if (scanf(" %c", &c) != 1) return 0;
     } while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
 
     return c == 'y' || c == 'Y';
 }
 
-Node *classify(const char *item) { ///classified the type of the waste using the ask function
+Node *classify(const char *item) {                /* walks the tree using ask() */
     Node *leaf = find_leaf(&decision_root, item);
     if (leaf) return leaf;
     Node *n = &decision_root;
@@ -171,16 +154,18 @@ Node *classify(const char *item) { ///classified the type of the waste using the
     return n;
 }
 
-
-void init_waste(waste *w) { //empty queue
+/* ================= QUEUE OF DEPOSITS ================= */
+void init_waste(waste *w) {
     w->first = NULL;
     w->last = NULL;
     w->nb_values = 0;
 }
-bool is_emptywaste(waste *w) { //checks whether a queue is empty
+
+bool is_emptywaste(waste *w) {
     return w->nb_values == 0;
 }
-void enqueue(waste *w, Deposit d) { //adds a deposit to the queue
+
+void enqueue(waste *w, Deposit d) {
     waste_element *k = malloc(sizeof(waste_element));
     if (!k) return;
     k->e = d;
@@ -190,7 +175,8 @@ void enqueue(waste *w, Deposit d) { //adds a deposit to the queue
     w->last = k;
     w->nb_values++;
 }
-Deposit dequeue(waste *w) { //removes a deposit from the queue
+
+Deposit dequeue(waste *w) {
     Deposit empty = {0};
     if (is_emptywaste(w)) return empty;
     waste_element *x = w->first;
@@ -206,10 +192,11 @@ void free_waste(waste *w) {
     while (!is_emptywaste(w)) dequeue(w);
 }
 
+/* ================= BINS (stacks) ================= */
 bin bins[NB_BINS];
 double processed_kg[NB_BINS];
 
-static void init_bin(bin *b, const char *name, double capacity) { 
+static void init_bin(bin *b, const char *name, double capacity) {
     strncpy(b->name, name, sizeof(b->name) - 1);
     b->name[sizeof(b->name) - 1] = '\0';
     b->first = NULL;
@@ -218,7 +205,7 @@ static void init_bin(bin *b, const char *name, double capacity) {
     b->capacity_kg = capacity;
 }
 
-void init_bins(void) { //our dear bins
+void init_bins(void) {
     init_bin(&bins[0],  "Plastic",       500);
     init_bin(&bins[1],  "Glass",         500);
     init_bin(&bins[2],  "Paper",         400);
@@ -235,13 +222,13 @@ void init_bins(void) { //our dear bins
     init_bin(&bins[13], "Radioactive",    50);
 }
 
-bin *find_bin(const char *name) { //finds a bin using its name
+bin *find_bin(const char *name) {
     for (int i = 0; i < NB_BINS; i++)
         if (!strcmp(bins[i].name, name)) return &bins[i];
     return NULL;
 }
 
-bool push(bin *b, int id, float kg) { //adds from waste to bin
+bool push(bin *b, int id, float kg) {
     if (b->current_kg + kg > b->capacity_kg) return false;
     bin_element *e = malloc(sizeof(bin_element));
     if (!e) return false;
@@ -255,7 +242,7 @@ bool push(bin *b, int id, float kg) { //adds from waste to bin
     return true;
 }
 
-float pop(bin *b) {            ///removes teh most recent waste
+float pop(bin *b) {                               /* removes the most recent deposit */
     if (!b->first) return 0;
     bin_element *e = b->first;
     float kg = e->weight_kg;
@@ -266,7 +253,7 @@ float pop(bin *b) {            ///removes teh most recent waste
     return kg;
 }
 
-float empty_bin(bin *b) { //empties a bin
+float empty_bin(bin *b) {
     float freed = b->current_kg;
     printf("%s (LIFO):", b->name);
     while (b->first) {
@@ -279,7 +266,7 @@ float empty_bin(bin *b) { //empties a bin
     return freed;
 }
 
-void recycle_all(void) { ///empties all bins
+void recycle_all(void) {
     for (int i = 0; i < NB_BINS; i++)
         if (bins[i].first || bins[i].current_kg > 0) empty_bin(&bins[i]);
 }
@@ -296,16 +283,17 @@ void show_bins(FILE *out) {
                 100.0 * bins[i].current_kg / bins[i].capacity_kg, bins[i].nb_value);
 }
 
+/* ================= CLIENTS ================= */
 Client clients[MAX_CLIENTS];
 int nb_clients = 0;
 
-int find_client(int id) { //use id to find client
+int find_client(int id) {
     for (int i = 0; i < nb_clients; i++)
         if (clients[i].id == id) return i;
     return -1;
 }
 
-int create_client(int id) { //sign up a new client
+int create_client(int id) {
     if (nb_clients >= MAX_CLIENTS) return -1;
     Client *c = &clients[nb_clients];
     memset(c, 0, sizeof(Client));
@@ -314,7 +302,7 @@ int create_client(int id) { //sign up a new client
     return nb_clients++;
 }
 
-int register_client(int id) { //sign up only if not already registered
+int register_client(int id) {                     /* sign up only if not registered yet */
     int i = find_client(id);
     return i >= 0 ? i : create_client(id);
 }
@@ -325,6 +313,7 @@ void show_clients(FILE *out) {
                 clients[i].id, clients[i].name, clients[i].points, clients[i].nb_trash);
 }
 
+/* ================= SUSPICIOUS DEPOSITS ================= */
 static suspect *sus_log = NULL;
 
 static int is_suspect_id(int id) {
@@ -415,6 +404,25 @@ void show_co2(FILE *out) {
     fprintf(out, "CO2 saved: %.1f kg = %.1f tree-years\n", total, total / TREE_KG_CO2);
 }
 
+double client_co2(Client *c) {                    /* CO2 saved by one client's deposits */
+    double total = 0;
+    for (int i = 0; i < c->nb_trash; i++) {
+        bin *b = find_bin(c->Trash[i].type);
+        if (b) total += c->Trash[i].weight_kg * co2_per_kg[b - bins];
+    }
+    return total;
+}
+
+int show_warnings(FILE *out, int client_id) {     /* deposits of this client that are on hold */
+    int n = 0;
+    for (suspect *s = sus_log; s; s = s->next)
+        if (s->d.client_id == client_id) {
+            fprintf(out, "Deposit #%d (%s, %.1f kg) is on hold: %s\n", s->d.id, s->d.type, s->d.weight_kg, s->reason);
+            n++;
+        }
+    return n;
+}
+
 /* ================= PROCESSING ================= */
 void process_deposit(Deposit d) {
     if (d.weight_kg <= 0) {
@@ -479,7 +487,8 @@ int load_deposits(waste *w, const char *file) {
         if (sscanf(line, "%d %19s %lf %10s %d",
                    &d.id, d.type, &d.weight_kg, d.date, &d.client_id) != 5
             || d.client_id <= 0 || d.weight_kg <= 0) {
-            printf("[WARNING] %s line %d invalid, skipped\n", file, ln);
+            if (line[strspn(line, " \t\r\n")])    /* ignore blank lines silently */
+                printf("[WARNING] %s line %d invalid, skipped\n", file, ln);
             continue;
         }
         for (char *p = d.type; *p; p++) if (*p == '_') *p = ' ';
@@ -497,6 +506,7 @@ int read_sensors(const char *file) {
     char line[100];
     int n = 0;
     while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\r\n")] = '\0';
         char *sp = strrchr(line, ' ');
         if (!sp) continue;
         *sp = '\0';
@@ -523,7 +533,7 @@ int save_clients(const char *file) {
 
 int load_clients(const char *file) {
     FILE *f = fopen(file, "rb");
-    if (!f) return 0;   /* first run, no file yet */
+    if (!f) return 0;                             /* first run, no file yet */
     int n = 0;
     if (fread(&n, sizeof(int), 1, f) != 1 || n < 0 || n > MAX_CLIENTS) {
         printf("%s is invalid or corrupted.\n", file);
@@ -535,7 +545,7 @@ int load_clients(const char *file) {
     return nb_clients;
 }
 
-static void write_stack(FILE *f, bin_element *e, int i) {
+static void write_stack(FILE *f, bin_element *e, int i) {   /* oldest first, so load rebuilds the same stack */
     if (!e) return;
     write_stack(f, e->next, i);
     fprintf(f, "%d %d %f\n", i, e->id, e->weight_kg);
