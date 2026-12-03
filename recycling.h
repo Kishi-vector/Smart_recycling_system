@@ -73,6 +73,7 @@ void init_waste(waste *w);
 bool is_emptywaste(waste *w);
 void enqueue(waste *w, Deposit d);
 Deposit dequeue(waste *w);
+void free_waste(waste *w);
 
 /* ---- bins ---- */
 
@@ -102,6 +103,7 @@ float pop(bin *b);                     /* check b->first != NULL before calling 
 float empty_bin(bin *b);
 void recycle_all(void);
 void show_bins(FILE *out);
+void free_bins(void);
 
 /* ---- clients ---- */
 
@@ -125,6 +127,8 @@ void add_suspect(Deposit d, const char *reason);
 const char *check_suspicious(Client *c, Deposit d);  /* reason, or NULL if normal */
 void show_suspects(FILE *out);
 void free_suspects(void);
+int approve_suspect(int id);
+int reject_suspect(int id);
 
 /* ---- co2 ---- */
 
@@ -142,6 +146,10 @@ int read_sensors(const char *file);
 int save_clients(const char *file);
 int load_clients(const char *file);
 int write_report(const char *file);
+int save_bins(const char *file);
+int load_bins(const char *file);
+int save_suspects(const char *file);
+int load_suspects(const char *file);
 
 /* ---- stations ---- */
 
