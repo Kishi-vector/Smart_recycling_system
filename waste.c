@@ -71,13 +71,92 @@ Node *common_parent(const char *t1, const char *t2) { ///uses lca to find common
     return (p && q) ? lca(&decision_root, p, q) : NULL;
 }
 
-int (*ask_hook)(const char *q, const char *item) = NULL;
+
+#define MAX_ANSWERS 500
+
+typedef struct {
+    char item[50];
+    char question[50];
+    int answer;
+} SavedAnswer;
+
+static SavedAnswer answers[MAX_ANSWERS];
+static int answer_count = 0;
+static int answers_loaded = 0;
+
+void load_answers(void) {
+    if (answers_loaded) return;
+
+    answers_loaded = 1;
+
+    FILE *f = fopen("answers.txt", "r");
+    if (!f) {
+        printf("[WARNING] answers.txt not found.\n");
+        return;
+    }
+
+    char item[50], question[50], answer[8];
+
+    while (answer_count < MAX_ANSWERS &&
+           fscanf(f, "%49s %49s %7s", item, question, answer) == 3) {
+
+        if (strcmp(answer, "y") != 0 &&
+            strcmp(answer, "Y") != 0 &&
+            strcmp(answer, "n") != 0 &&
+            strcmp(answer, "N") != 0) {
+            printf("[WARNING] Invalid answer for %s: %s\n", item, question);
+            continue;
+        }
+
+        for (char *p = item; *p; p++)
+            if (*p == '_') *p = ' ';
+
+        strcpy(answers[answer_count].item, item);
+        strcpy(answers[answer_count].question, question);
+
+        answers[answer_count].answer =
+            (answer[0] == 'y' || answer[0] == 'Y');
+
+        answer_count++;
+    }
+
+    fclose(f);
+    printf("[INFO] Loaded %d answers.\n", answer_count);
+}
+
+int lookup_answer(const char *q, const char *item) {
+    load_answers();
+
+    for (int i = 0; i < answer_count; i++) {
+        if (strcmp(answers[i].item, item) == 0 &&
+            strcmp(answers[i].question, q) == 0) {
+            return answers[i].answer;
+        }
+    }
+
+    return -1;
+}
 
 int ask(const char *q, const char *item) {
     if (ask_hook) return ask_hook(q, item);
-    char c = 'n';
-    printf("%s: %s (y/n): ", item, q);
-    if (scanf(" %c", &c) != 1) return 0;
+
+    int r = lookup_answer(q, item);
+
+    if (r != -1)
+        return r;
+
+    printf("[WARNING] Missing answer for: %s - %s\n", item, q);
+
+    char c;
+
+    do {
+        printf("%s: %s (y/n): ", item, q);
+
+        if (scanf(" %c", &c) != 1)
+            return 0;
+
+    } while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
+
     return c == 'y' || c == 'Y';
 }
 
