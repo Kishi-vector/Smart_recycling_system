@@ -3,6 +3,8 @@
 #include <string.h>
 #include "recycling.h"
 
+int (*ask_hook)(const char *, const char *) = NULL;
+
 ///our decision tree
 static Node radioactive = {NULL, NULL, NULL, "Radioactive", 20};
 static Node biomedical = {NULL, NULL, NULL, "Biomedical", 20};
@@ -312,6 +314,11 @@ int create_client(int id) { //sign up a new client
     return nb_clients++;
 }
 
+int register_client(int id) { //sign up only if not already registered
+    int i = find_client(id);
+    return i >= 0 ? i : create_client(id);
+}
+
 void show_clients(FILE *out) {
     for (int i = 0; i < nb_clients; i++)
         fprintf(out, "#%d %-10s %6.1f pts, %d deposit(s)\n",
@@ -319,6 +326,12 @@ void show_clients(FILE *out) {
 }
 
 static suspect *sus_log = NULL;
+
+static int is_suspect_id(int id) {
+    for (suspect *s = sus_log; s; s = s->next)
+        if (s->d.id == id) return 1;
+    return 0;
+}
 
 void add_suspect(Deposit d, const char *reason) {
     suspect *s = malloc(sizeof(suspect));
@@ -413,6 +426,7 @@ void process_deposit(Deposit d) {
     if (idx < 0) { printf("[REJECTED] unknown client %d\n", d.client_id); return; }
     Client *c = &clients[idx];
 
+    if (is_suspect_id(d.id)) { printf("[REJECTED] duplicate %d\n", d.id); return; }
     for (int i = 0; i < c->nb_trash; i++)
         if (c->Trash[i].id == d.id) { printf("[REJECTED] duplicate %d\n", d.id); return; }
 
@@ -456,9 +470,18 @@ void process_queue(waste *w) {
 int load_deposits(waste *w, const char *file) {
     FILE *f = fopen(file, "r");
     if (!f) { printf("Cannot open %s\n", file); return 0; }
-    Deposit d;
-    int n = 0;
-    while (fscanf(f, "%d %19s %lf %10s %d", &d.id, d.type, &d.weight_kg, d.date, &d.client_id) == 5) {
+    char line[200];
+    int n = 0, ln = 0;
+    while (fgets(line, sizeof(line), f)) {
+        ln++;
+        Deposit d;
+        memset(&d, 0, sizeof(d));
+        if (sscanf(line, "%d %19s %lf %10s %d",
+                   &d.id, d.type, &d.weight_kg, d.date, &d.client_id) != 5
+            || d.client_id <= 0 || d.weight_kg <= 0) {
+            printf("[WARNING] %s line %d invalid, skipped\n", file, ln);
+            continue;
+        }
         for (char *p = d.type; *p; p++) if (*p == '_') *p = ' ';
         enqueue(w, d);
         n++;
