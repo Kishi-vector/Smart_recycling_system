@@ -3,8 +3,7 @@
 #include <string.h>
 #include "recycling.h"
 
-/* ================= DECISION TREE ================= */
-/* ---- leaves ---- */
+///our decision tree
 static Node radioactive = {NULL, NULL, NULL, "Radioactive", 20};
 static Node biomedical = {NULL, NULL, NULL, "Biomedical", 20};
 static Node chemical = {NULL, NULL, NULL, "Chemical", 18};
@@ -21,9 +20,9 @@ static Node general = {NULL, NULL, NULL, "General waste", 0};
 static Node cardboard = {NULL, NULL, NULL, "Cardboard", 7};
 static Node paper = {NULL, NULL, NULL, "Paper", 7};
 
-/* ---- question nodes ---- */
+
 static Node thick = {"Thick?", &cardboard, &paper, NULL, 0};
-static Node greasy = {"Greasy?", &general, &thick, NULL, 0}; /* greasy paper cant be recycled */
+static Node greasy = {"Greasy?", &general, &thick, NULL, 0}; 
 static Node paperlike = {"Paper-like?", &greasy, &general, NULL, 0};
 
 static Node gardenq = {"Garden?", &garden, &food, NULL, 0};
@@ -43,7 +42,7 @@ static Node radioactiveq = {"Radioactive?", &radioactive, &medical, NULL, 0};
 
 static Node decision_root = {"Hazardous?", &radioactiveq, &electronic, NULL, 0};
 
-int search(const char *k, Node *root) {
+int search(const char *k, Node *root) { ///returns points of said category
     if (root == NULL) return 0;
     if (root->category && !strcmp(root->category, k)) return root->points;
     int r = search(k, root->yes);
@@ -51,15 +50,14 @@ int search(const char *k, Node *root) {
     return search(k, root->no);
 }
 
-Node *find_leaf(Node *root, const char *cat) {
+Node *find_leaf(Node *root, const char *cat) { ///finds the tree node of that category
     if (!root) return NULL;
     if (root->category && !strcmp(root->category, cat)) return root;
     Node *l = find_leaf(root->yes, cat);
     return l ? l : find_leaf(root->no, cat);
 }
 
-/* lowest common ancestor (for mixed deposits) */
-Node *lca(Node *root, Node *p, Node *q) {
+Node *lca(Node *root, Node *p, Node *q) { ///common ancestor for two nodess
     if (!root || root == p || root == q) return root;
     Node *l = lca(root->yes, p, q);
     Node *r = lca(root->no, p, q);
@@ -67,7 +65,7 @@ Node *lca(Node *root, Node *p, Node *q) {
     return l ? l : r;
 }
 
-Node *common_parent(const char *t1, const char *t2) {
+Node *common_parent(const char *t1, const char *t2) { ///uses lca to find common parent(compound object)
     Node *p = find_leaf(&decision_root, t1);
     Node *q = find_leaf(&decision_root, t2);
     return (p && q) ? lca(&decision_root, p, q) : NULL;
@@ -83,8 +81,7 @@ int ask(const char *q, const char *item) {
     return c == 'y' || c == 'Y';
 }
 
-/* official type name -> straight to its leaf, otherwise ask yes/no questions */
-Node *classify(const char *item) {
+Node *classify(const char *item) { ///classified the type of the waste using the ask function
     Node *leaf = find_leaf(&decision_root, item);
     if (leaf) return leaf;
     Node *n = &decision_root;
@@ -93,16 +90,16 @@ Node *classify(const char *item) {
     return n;
 }
 
-/* ================= WASTE QUEUE (FIFO) ================= */
-void init_waste(waste *w) {
+
+void init_waste(waste *w) { //empty queue
     w->first = NULL;
     w->last = NULL;
     w->nb_values = 0;
 }
-bool is_emptywaste(waste *w) {
+bool is_emptywaste(waste *w) { //checks whether a queue is empty
     return w->nb_values == 0;
 }
-void enqueue(waste *w, Deposit d) {
+void enqueue(waste *w, Deposit d) { //adds a deposit to the queue
     waste_element *k = malloc(sizeof(waste_element));
     if (!k) return;
     k->e = d;
@@ -112,7 +109,7 @@ void enqueue(waste *w, Deposit d) {
     w->last = k;
     w->nb_values++;
 }
-Deposit dequeue(waste *w) {
+Deposit dequeue(waste *w) { //removes a deposit from the queue
     Deposit empty = {0};
     if (is_emptywaste(w)) return empty;
     waste_element *x = w->first;
@@ -124,7 +121,6 @@ Deposit dequeue(waste *w) {
     return d;
 }
 
-/* ================= BINS (LIFO) ================= */
 bin bins[NB_BINS];
 double processed_kg[NB_BINS];
 
