@@ -189,6 +189,19 @@ typedef struct {
 int station_needs_pickup(int node);
 int plan_route(station *root, route *r);
 float collect_at(int node);
+#ifndef NB_NODES
+#define NB_NODES 12
+#endif
+#ifndef PICKUP_THRESHOLD
+#define PICKUP_THRESHOLD 0.9
+#endif
+#ifndef SUS_WEIGHT_KG
+#define SUS_WEIGHT_KG 200
+#endif
+#ifndef TREE_KG_CO2
+#define TREE_KG_CO2 21
+#endif
+extern int (*ask_hook)(const char *, const char *);
 void show_route(FILE *out, const route *r);
 
 #endif
