@@ -121,6 +121,10 @@ Deposit dequeue(waste *w) { //removes a deposit from the queue
     return d;
 }
 
+void free_waste(waste *w) {
+    while (!is_emptywaste(w)) dequeue(w);
+}
+
 bin bins[NB_BINS];
 double processed_kg[NB_BINS];
 
@@ -171,6 +175,7 @@ bool push(bin *b, int id, float kg) { //adds from waste to bin
 }
 
 float pop(bin *b) {            ///removes teh most recent waste
+    if (!b->first) return 0;
     bin_element *e = b->first;
     float kg = e->weight_kg;
     b->first = e->next;
@@ -196,6 +201,11 @@ float empty_bin(bin *b) { //empties a bin
 void recycle_all(void) { ///empties all bins
     for (int i = 0; i < NB_BINS; i++)
         if (bins[i].first || bins[i].current_kg > 0) empty_bin(&bins[i]);
+}
+
+void free_bins(void) {
+    for (int i = 0; i < NB_BINS; i++)
+        while (bins[i].first) pop(&bins[i]);
 }
 
 void show_bins(FILE *out) {
@@ -267,6 +277,36 @@ void free_suspects(void) {
     }
 }
 
+int approve_suspect(int id) {
+    suspect **pp = &sus_log;
+    while (*pp && (*pp)->d.id != id) pp = &(*pp)->next;
+    if (!*pp) return 0;
+    suspect *s = *pp;
+    Deposit d = s->d;
+    bin *b = find_bin(d.type);
+    if (!b || !push(b, d.id, (float)d.weight_kg)) return 0;
+    processed_kg[b - bins] += d.weight_kg;
+    int idx = find_client(d.client_id);
+    if (idx >= 0) {
+        Client *c = &clients[idx];
+        c->points += search(d.type, &decision_root);
+        if (c->nb_trash < MAX_DEPOSITS) c->Trash[c->nb_trash++] = d;
+    }
+    *pp = s->next;
+    free(s);
+    return 1;
+}
+
+int reject_suspect(int id) {
+    suspect **pp = &sus_log;
+    while (*pp && (*pp)->d.id != id) pp = &(*pp)->next;
+    if (!*pp) return 0;
+    suspect *s = *pp;
+    *pp = s->next;
+    free(s);
+    return 1;
+}
+
 /* ================= CO2 ================= */
 /* kg of CO2 saved per kg recycled, same order as init_bins() (rough estimates) */
 static const double co2_per_kg[NB_BINS] = {
@@ -285,6 +325,11 @@ void show_co2(FILE *out) {
 
 /* ================= PROCESSING ================= */
 void process_deposit(Deposit d) {
+    if (d.weight_kg <= 0) {
+        printf("[REJECTED] deposit %d has an invalid weight\n", d.id);
+        return;
+    }
+
     int idx = find_client(d.client_id);
     if (idx < 0) idx = create_client(d.client_id);
     if (idx < 0) { printf("Client table full, deposit %d skipped.\n", d.id); return; }
@@ -384,6 +429,67 @@ int load_clients(const char *file) {
     nb_clients = (int)fread(clients, sizeof(Client), n, f);
     fclose(f);
     return nb_clients;
+}
+
+static void write_stack(FILE *f, bin_element *e, int i) {
+    if (!e) return;
+    write_stack(f, e->next, i);
+    fprintf(f, "%d %d %f\n", i, e->id, e->weight_kg);
+}
+
+int save_bins(const char *file) {
+    FILE *f = fopen(file, "w");
+    if (!f) { printf("Cannot write %s\n", file); return 0; }
+    for (int i = 0; i < NB_BINS; i++)
+        write_stack(f, bins[i].first, i);
+    fclose(f);
+    return 1;
+}
+
+int load_bins(const char *file) {
+    FILE *f = fopen(file, "r");
+    if (!f) return 0;
+    int i, id, n = 0;
+    float kg;
+    while (fscanf(f, "%d %d %f", &i, &id, &kg) == 3)
+        if (i >= 0 && i < NB_BINS && push(&bins[i], id, kg)) n++;
+    fclose(f);
+    return n;
+}
+
+static void write_suspects(FILE *f, suspect *s) {
+    if (!s) return;
+    write_suspects(f, s->next);
+    char t[sizeof(s->d.type)];
+    strcpy(t, s->d.type);
+    for (char *p = t; *p; p++) if (*p == ' ') *p = '_';
+    fprintf(f, "%d %s %.2f %s %d\n%s\n", s->d.id, t, s->d.weight_kg, s->d.date, s->d.client_id, s->reason);
+}
+
+int save_suspects(const char *file) {
+    FILE *f = fopen(file, "w");
+    if (!f) { printf("Cannot write %s\n", file); return 0; }
+    write_suspects(f, sus_log);
+    fclose(f);
+    return 1;
+}
+
+int load_suspects(const char *file) {
+    FILE *f = fopen(file, "r");
+    if (!f) return 0;
+    Deposit d;
+    char reason[200];
+    int n = 0;
+    memset(&d, 0, sizeof(d));
+    while (fscanf(f, "%d %19s %lf %10s %d ", &d.id, d.type, &d.weight_kg, d.date, &d.client_id) == 5
+           && fgets(reason, sizeof(reason), f)) {
+        reason[strcspn(reason, "\n")] = '\0';
+        for (char *p = d.type; *p; p++) if (*p == '_') *p = ' ';
+        add_suspect(d, reason);
+        n++;
+    }
+    fclose(f);
+    return n;
 }
 
 int write_report(const char *file) {
