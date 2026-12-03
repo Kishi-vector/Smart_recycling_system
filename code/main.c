@@ -1,77 +1,131 @@
+// Console version. Build: gcc main.c waste.c network.c -o recycling
+// (the graphical version is gui.c, built on its own)
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "recycling.h"
 
-/* ================= MAIN ================= */
-#ifndef GUI_BUILD
-int main(void) {
-    init_bins();
+#define FILE_DEPOSITS "deposits.txt"
+#define FILE_SENSORS  "sensors.txt"
+#define FILE_CLIENTS  "clients.dat"
+#define FILE_BINS     "bins.txt"
+#define FILE_SUSPECTS "suspects.txt"
+#define FILE_REPORT   "report.txt"
 
-    station *net = build_station_tree();
-    printf("Minimum gateways: %d\n", min_Gateway(net));
+static waste queue;
+static station *net;
 
-    waste queue;
-    init_waste(&queue);
-    printf("%d client(s) loaded from %s\n", load_clients(FILE_CLIENTS), FILE_CLIENTS);
+/* reads one line, skipping blank ones (the decision tree may leave a newline in the input) */
+static int read_line(const char *msg, char *line, int size) {
+    do {
+        printf("%s", msg);
+        if (!fgets(line, size, stdin)) return 0;
+    } while (!line[strspn(line, " \t\r\n")]);
+    return 1;
+}
 
+static int read_int(const char *msg) {
+    char line[50];
+    return read_line(msg, line, sizeof(line)) ? atoi(line) : 0;
+}
+
+static void save_all(void) {
+    save_clients(FILE_CLIENTS);
+    save_bins(FILE_BINS);
+    save_suspects(FILE_SUSPECTS);
+    write_report(FILE_REPORT);
+}
+
+/* ================= CLIENT ================= */
+static int by_points(const void *a, const void *b) {      /* sort client indexes, best first */
+    double pa = clients[*(const int *)a].points, pb = clients[*(const int *)b].points;
+    return (pb > pa) - (pb < pa);
+}
+
+static void leaderboard(int me) {
+    int order[MAX_CLIENTS];
+    for (int i = 0; i < nb_clients; i++) order[i] = i;
+    qsort(order, nb_clients, sizeof(int), by_points);
+    printf("--- Leaderboard (top 5) ---\n");
+    for (int i = 0; i < nb_clients && i < 5; i++)
+        printf("%d. #%d %-10s %6.1f pts%s\n", i + 1, clients[order[i]].id, clients[order[i]].name,
+               clients[order[i]].points, order[i] == me ? "  <- you" : "");
+    for (int i = 0; i < nb_clients; i++)
+        if (order[i] == me) printf("Your rank: %d / %d\n", i + 1, nb_clients);
+}
+
+static void client_menu(int me) {
+    Client *c = &clients[me];
     int choice;
     do {
-        printf("\n===== MENU =====\n"
-               " 1. Load deposits (%s)\n"
-               " 2. Read sensors (%s)\n"
-               " 3. Process the queue\n"
-               " 4. Show clients\n"
-               " 5. Show bins\n"
-               " 6. Recycle (empty all bins)\n"
-               " 7. Suspicious deposits\n"
-               " 8. CO2 savings\n"
-               " 9. Station network\n"
-               "10. Mixed deposit (lowest common question)\n"
-               "11. Save (%s + %s)\n"
-               "12. Send the truck (shortest route to the full bins)\n"
-               " 0. Quit\n> ", FILE_DEPOSITS, FILE_SENSORS, FILE_CLIENTS, FILE_REPORT);
-        if (scanf("%d", &choice) != 1) break;
-
+        printf("\n=== %s (id %d) ===\n1. My stats\n2. CO2 saved\n3. Leaderboard\n4. Warnings\n5. Recent deposits\n0. Logout\n",
+               c->name, c->id);
+        choice = read_int("> ");
         switch (choice) {
-        case 1: printf("%d deposit(s) queued.\n", load_deposits(&queue, FILE_DEPOSITS)); break;
-        case 2: printf("%d bin(s) updated.\n", read_sensors(FILE_SENSORS)); break;
-        case 3: process_queue(&queue); break;
-        case 4: show_clients(stdout); break;
-        case 5: show_bins(stdout); break;
-        case 6: recycle_all(); break;
-        case 7: show_suspects(stdout); break;
-        case 8: show_co2(stdout); break;
-        case 9: show_stations(net, net); break;
-        case 10: {
-            char t1[20], t2[20];
-            printf("Two types (use _ for spaces): ");
-            if (scanf("%19s %19s", t1, t2) != 2) break;
-            for (char *p = t1; *p; p++) if (*p == '_') *p = ' ';
-            for (char *p = t2; *p; p++) if (*p == '_') *p = ' ';
-            Node *n = common_parent(t1, t2);
-            if (!n) printf("Unknown type.\n");
-            else if (n->question) printf("Lowest common question: %s\n", n->question);
-            else printf("Same type: %s\n", n->category);
+        case 1: printf("Points: %.1f, deposits: %d\n", c->points, c->nb_trash); break;
+        case 2: {
+            double co2 = client_co2(c);
+            printf("CO2 saved: %.1f kg = %.1f tree-years\n", co2, co2 / TREE_KG_CO2);
             break;
         }
-        case 12: {
-            route r;
-            if (!plan_route(net, &r)) { printf("No bin is over 90%% full, no trip needed.\n"); break; }
-            show_route(stdout, &r);
-            for (int i = 1; i < r.n; i++)
-                if (station_needs_pickup(r.nodes[i])) collect_at(r.nodes[i]);
+        case 3: leaderboard(me); break;
+        case 4: {
+            int n = show_warnings(stdout, c->id);
+            if (c->nb_trash >= MAX_DEPOSITS) { printf("Your deposit history is full.\n"); n++; }
+            if (!n) printf("No warnings.\n");
             break;
         }
-        case 11:
-            if (save_clients(FILE_CLIENTS) && write_report(FILE_REPORT)) printf("Saved.\n");
+        case 5:
+            for (int i = c->nb_trash - 1; i >= 0 && i >= c->nb_trash - 5; i--)
+                printf("%s  %s  %.1f kg\n", c->Trash[i].date, c->Trash[i].type, c->Trash[i].weight_kg);
+            if (!c->nb_trash) printf("No deposits yet.\n");
             break;
         }
     } while (choice != 0);
+}
 
-    save_clients(FILE_CLIENTS);
-    write_report(FILE_REPORT);
+/* ================= CENTER SIDE (runs by itself at startup) ================= */
+static void send_truck(void) {
+    route r;
+    if (!plan_route(net, &r)) { printf("No bin is over %.0f%% full, no trip needed.\n", PICKUP_THRESHOLD * 100); return; }
+    show_route(stdout, &r);
+    for (int i = 1; i < r.n; i++)
+        if (station_needs_pickup(r.nodes[i])) { printf("Station %d: ", r.nodes[i]); collect_at(r.nodes[i]); }
+}
+
+/* ================= MAIN ================= */
+int main(void) {
+    init_bins();
+    init_waste(&queue);
+    net = build_station_tree();
+    printf("Minimum gateways: %d\n", min_Gateway(net));
+    load_clients(FILE_CLIENTS);
+    load_bins(FILE_BINS);
+    load_suspects(FILE_SUSPECTS);
+
+    /* the center's side, no menu: scanned deposits, sensors, then the truck if a bin is full */
+    load_deposits(&queue, FILE_DEPOSITS);
+    for (waste_element *e = queue.first; e; e = e->next) register_client(e->e.client_id);
+    process_queue(&queue);
+    read_sensors(FILE_SENSORS);
+    send_truck();
+
+    int choice;
+    do {
+        printf("\n===== RECYCLING CENTER =====\n1. Client login\n2. Register\n0. Quit\n");
+        choice = read_int("> ");
+        if (choice == 1 || choice == 2) {
+            int id = read_int("Client id: ");
+            int me = id <= 0 ? -1 : (choice == 2 ? register_client(id) : find_client(id));
+            if (me < 0) printf(choice == 2 ? "Cannot register this id.\n" : "Unknown id, register first.\n");
+            else client_menu(me);
+        }
+    } while (choice != 0);
+
+    save_all();
+    free_waste(&queue);
+    free_bins();
     free_suspects();
     free_stations(net);
     return 0;
 }
-#endif
