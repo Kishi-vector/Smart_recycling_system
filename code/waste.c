@@ -410,9 +410,11 @@ void process_deposit(Deposit d) {
     }
 
     int idx = find_client(d.client_id);
-    if (idx < 0) idx = create_client(d.client_id);
-    if (idx < 0) { printf("Client table full, deposit %d skipped.\n", d.id); return; }
+    if (idx < 0) { printf("[REJECTED] unknown client %d\n", d.client_id); return; }
     Client *c = &clients[idx];
+
+    for (int i = 0; i < c->nb_trash; i++)
+        if (c->Trash[i].id == d.id) { printf("[REJECTED] duplicate %d\n", d.id); return; }
 
     Node *leaf = classify(d.type);
     strncpy(d.type, leaf->category, sizeof(d.type) - 1);
