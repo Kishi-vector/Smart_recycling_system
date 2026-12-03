@@ -1,0 +1,4 @@
+Banana_peel Hazardous? n
+Banana_peel Electronic? n
+Banana_peel Metal? n
+Banana_peel Food/plant? y
