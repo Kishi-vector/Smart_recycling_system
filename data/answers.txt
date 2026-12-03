@@ -1,4 +1,15 @@
+Plastic_bottle Hazardous? n
+Plastic_bottle Electronic? n
+Plastic_bottle Metal? n
+Plastic_bottle Glass? n
+Plastic_bottle Plastic? y
+
 Banana_peel Hazardous? n
 Banana_peel Electronic? n
 Banana_peel Metal? n
+Banana_peel Glass? n
+Banana_peel Plastic? n
+Banana_peel Cloth? n
+Banana_peel Construction? n
 Banana_peel Food/plant? y
+Banana_peel Garden? n
