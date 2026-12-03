@@ -1,186 +1,508 @@
-#ifndef RECYCLING_H
-#define RECYCLING_H
-
-#include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "recycling.h"
 
-/* ---- config ---- */
-#define MAX_DEPOSITS 100
-#define MAX_CLIENTS 50
-#define NB_BINS 14
-#define NB_NODES 12          /* node 0 = depot, 1..11 = stations */
-#define SUS_WEIGHT_KG 50.0   /* a single deposit this heavy gets flagged */
-#define TREE_KG_CO2 21.0     /* one tree absorbs ~21 kg CO2 per year */
-#define PICKUP_THRESHOLD 0.9 /* a bin this full (fraction) needs a pickup */
+///our decision tree
+static Node radioactive = {NULL, NULL, NULL, "Radioactive", 20};
+static Node biomedical = {NULL, NULL, NULL, "Biomedical", 20};
+static Node chemical = {NULL, NULL, NULL, "Chemical", 18};
 
-#define FILE_DEPOSITS "deposits.txt"
-#define FILE_SENSORS  "sensors.txt"
-#define FILE_CLIENTS  "clients.dat"
-#define FILE_REPORT   "report.txt"
+static Node ewaste = {NULL, NULL, NULL, "E-waste", 15};
+static Node metal = {NULL, NULL, NULL, "Metal", 12};
+static Node glass = {NULL, NULL, NULL, "Glass", 8};
+static Node plastic = {NULL, NULL, NULL, "Plastic", 10};
+static Node textile = {NULL, NULL, NULL, "Textile", 6};
+static Node construction = {NULL, NULL, NULL, "Construction", 4};
+static Node garden = {NULL, NULL, NULL, "Garden", 5};
+static Node food = {NULL, NULL, NULL, "Food waste", 5};
+static Node general = {NULL, NULL, NULL, "General waste", 0};
+static Node cardboard = {NULL, NULL, NULL, "Cardboard", 7};
+static Node paper = {NULL, NULL, NULL, "Paper", 7};
 
-/* ---- types ---- */
 
-typedef struct {
-    int id;
-    char type[20];
-    double weight_kg;
-    char date[11];
-    int client_id;
-} Deposit; /* history of each client */
+static Node thick = {"Thick?", &cardboard, &paper, NULL, 0};
+static Node greasy = {"Greasy?", &general, &thick, NULL, 0}; 
+static Node paperlike = {"Paper-like?", &greasy, &general, NULL, 0};
 
-typedef struct {
-    int id;
-    char name[50];
-    double points;
-    int nb_trash;                  /* number of deposits stored */
-    Deposit Trash[MAX_DEPOSITS];
-} Client;
+static Node gardenq = {"Garden?", &garden, &food, NULL, 0};
+static Node foodplant = {"Food/plant?", &gardenq, &paperlike, NULL, 0};
 
-/* ---- decision_tree ---- */
-/* question nodes have a question, leaves have category + points */
-typedef struct Node {
-    char *question;
-    struct Node *yes;
-    struct Node *no;
-    char *category;
-    int points;
-} Node;
+static Node constructionq = {"Construction?", &construction, &foodplant, NULL, 0};
+static Node cloth = {"Cloth?", &textile, &constructionq, NULL, 0};
 
-int search(const char *k, Node *root);          /* points of a type (0 if not found) */
-Node *find_leaf(Node *root, const char *cat);   /* leaf with this category (NULL if none) */
-Node *lca(Node *root, Node *p, Node *q);        /* lowest common ancestor */
-Node *common_parent(const char *t1, const char *t2);
+static Node plasticq = {"Plastic?", &plastic, &cloth, NULL, 0};
+static Node glassq = {"Glass?", &glass, &plasticq, NULL, 0};
+static Node metalq = {"Metal?", &metal, &glassq, NULL, 0};
 
-extern int (*ask_hook)(const char *q, const char *item);  /* the GUI plugs a dialog in here */
-int ask(const char *q, const char *item);
-Node *classify(const char *item);
+static Node electronic = {"Electronic?", &ewaste, &metalq, NULL, 0};
 
-/* ---- waste_queue ---- */
+static Node medical = {"Medical?", &biomedical, &chemical, NULL, 0};
+static Node radioactiveq = {"Radioactive?", &radioactive, &medical, NULL, 0};
 
-/* waste queue (FIFO): what clients bring, first in = first analyzed */
-typedef struct waste_element {
-    Deposit e;
-    struct waste_element *next;
-} waste_element;
+static Node decision_root = {"Hazardous?", &radioactiveq, &electronic, NULL, 0};
 
-typedef struct {
-    waste_element *first;
-    waste_element *last;
-    unsigned nb_values;
-} waste;
+int search(const char *k, Node *root) { ///returns points of said category
+    if (root == NULL) return 0;
+    if (root->category && !strcmp(root->category, k)) return root->points;
+    int r = search(k, root->yes);
+    if (r) return r;
+    return search(k, root->no);
+}
 
-void init_waste(waste *w);
-bool is_emptywaste(waste *w);
-void enqueue(waste *w, Deposit d);
-Deposit dequeue(waste *w);
+Node *find_leaf(Node *root, const char *cat) { ///finds the tree node of that category
+    if (!root) return NULL;
+    if (root->category && !strcmp(root->category, cat)) return root;
+    Node *l = find_leaf(root->yes, cat);
+    return l ? l : find_leaf(root->no, cat);
+}
 
-/* ---- bins ---- */
+Node *lca(Node *root, Node *p, Node *q) { ///common ancestor for two nodess
+    if (!root || root == p || root == q) return root;
+    Node *l = lca(root->yes, p, q);
+    Node *r = lca(root->no, p, q);
+    if (l && r) return root;
+    return l ? l : r;
+}
 
-/* bin = stack (LIFO), one per trash type */
-typedef struct bin_element {
-    int id;
-    char name[50];
-    float weight_kg;
-    struct bin_element *next;
-} bin_element;
+Node *common_parent(const char *t1, const char *t2) { ///uses lca to find common parent(compound object)
+    Node *p = find_leaf(&decision_root, t1);
+    Node *q = find_leaf(&decision_root, t2);
+    return (p && q) ? lca(&decision_root, p, q) : NULL;
+}
 
-typedef struct {
-    char name[50];
-    bin_element *first;
-    double current_kg;
-    unsigned nb_value;
-    double capacity_kg;
-} bin;
+int (*ask_hook)(const char *q, const char *item) = NULL;
 
-extern bin bins[NB_BINS];
-extern double processed_kg[NB_BINS];   /* total kg accepted per bin (for CO2) */
+int ask(const char *q, const char *item) {
+    if (ask_hook) return ask_hook(q, item);
+    char c = 'n';
+    printf("%s: %s (y/n): ", item, q);
+    if (scanf(" %c", &c) != 1) return 0;
+    return c == 'y' || c == 'Y';
+}
 
-void init_bins(void);
-bin *find_bin(const char *name);
-bool push(bin *b, int id, float kg);
-float pop(bin *b);                     /* check b->first != NULL before calling */
-float empty_bin(bin *b);
-void recycle_all(void);
-void show_bins(FILE *out);
+Node *classify(const char *item) { ///classified the type of the waste using the ask function
+    Node *leaf = find_leaf(&decision_root, item);
+    if (leaf) return leaf;
+    Node *n = &decision_root;
+    while (n->question)
+        n = ask(n->question, item) ? n->yes : n->no;
+    return n;
+}
 
-/* ---- clients ---- */
 
-extern Client clients[MAX_CLIENTS];
-extern int nb_clients;
+void init_waste(waste *w) { //empty queue
+    w->first = NULL;
+    w->last = NULL;
+    w->nb_values = 0;
+}
+bool is_emptywaste(waste *w) { //checks whether a queue is empty
+    return w->nb_values == 0;
+}
+void enqueue(waste *w, Deposit d) { //adds a deposit to the queue
+    waste_element *k = malloc(sizeof(waste_element));
+    if (!k) return;
+    k->e = d;
+    k->next = NULL;
+    if (!w->first) w->first = k;
+    else w->last->next = k;
+    w->last = k;
+    w->nb_values++;
+}
+Deposit dequeue(waste *w) { //removes a deposit from the queue
+    Deposit empty = {0};
+    if (is_emptywaste(w)) return empty;
+    waste_element *x = w->first;
+    Deposit d = x->e;
+    w->first = w->first->next;
+    free(x);
+    w->nb_values--;
+    if (!w->first) w->last = NULL;
+    return d;
+}
 
-int find_client(int id);
-int create_client(int id);
-void show_clients(FILE *out);
+void free_waste(waste *w) {
+    while (!is_emptywaste(w)) dequeue(w);
+}
 
-/* ---- suspects ---- */
+bin bins[NB_BINS];
+double processed_kg[NB_BINS];
 
-/* suspicious deposits log (linked list, newest first) */
-typedef struct suspect {
+static void init_bin(bin *b, const char *name, double capacity) { 
+    strncpy(b->name, name, sizeof(b->name) - 1);
+    b->name[sizeof(b->name) - 1] = '\0';
+    b->first = NULL;
+    b->current_kg = 0;
+    b->nb_value = 0;
+    b->capacity_kg = capacity;
+}
+
+void init_bins(void) { //our dear bins
+    init_bin(&bins[0],  "Plastic",       500);
+    init_bin(&bins[1],  "Glass",         500);
+    init_bin(&bins[2],  "Paper",         400);
+    init_bin(&bins[3],  "Cardboard",     400);
+    init_bin(&bins[4],  "Metal",         600);
+    init_bin(&bins[5],  "E-waste",       300);
+    init_bin(&bins[6],  "Textile",       300);
+    init_bin(&bins[7],  "Construction", 1000);
+    init_bin(&bins[8],  "Garden",        800);
+    init_bin(&bins[9],  "Food waste",    800);
+    init_bin(&bins[10], "General waste", 1000);
+    init_bin(&bins[11], "Chemical",      200);
+    init_bin(&bins[12], "Biomedical",    100);
+    init_bin(&bins[13], "Radioactive",    50);
+}
+
+bin *find_bin(const char *name) { //finds a bin using its name
+    for (int i = 0; i < NB_BINS; i++)
+        if (!strcmp(bins[i].name, name)) return &bins[i];
+    return NULL;
+}
+
+bool push(bin *b, int id, float kg) { //adds from waste to bin
+    if (b->current_kg + kg > b->capacity_kg) return false;
+    bin_element *e = malloc(sizeof(bin_element));
+    if (!e) return false;
+    e->id = id;
+    strcpy(e->name, b->name);
+    e->weight_kg = kg;
+    e->next = b->first;
+    b->first = e;
+    b->current_kg += kg;
+    b->nb_value++;
+    return true;
+}
+
+float pop(bin *b) {            ///removes teh most recent waste
+    if (!b->first) return 0;
+    bin_element *e = b->first;
+    float kg = e->weight_kg;
+    b->first = e->next;
+    b->current_kg -= kg;
+    b->nb_value--;
+    free(e);
+    return kg;
+}
+
+float empty_bin(bin *b) { //empties a bin
+    float freed = b->current_kg;
+    printf("%s (LIFO):", b->name);
+    while (b->first) {
+        int id = b->first->id;
+        float kg = pop(b);
+        printf(" #%d(%.1fkg)", id, kg);
+    }
+    b->current_kg = 0;
+    printf(" -> %.1f kg collected\n", freed);
+    return freed;
+}
+
+void recycle_all(void) { ///empties all bins
+    for (int i = 0; i < NB_BINS; i++)
+        if (bins[i].first || bins[i].current_kg > 0) empty_bin(&bins[i]);
+}
+
+void free_bins(void) {
+    for (int i = 0; i < NB_BINS; i++)
+        while (bins[i].first) pop(&bins[i]);
+}
+
+void show_bins(FILE *out) {
+    for (int i = 0; i < NB_BINS; i++)
+        fprintf(out, "%-14s %7.2f / %7.2f kg (%5.1f%%), %u item(s)\n",
+                bins[i].name, bins[i].current_kg, bins[i].capacity_kg,
+                100.0 * bins[i].current_kg / bins[i].capacity_kg, bins[i].nb_value);
+}
+
+Client clients[MAX_CLIENTS];
+int nb_clients = 0;
+
+int find_client(int id) { //use id to find client
+    for (int i = 0; i < nb_clients; i++)
+        if (clients[i].id == id) return i;
+    return -1;
+}
+
+int create_client(int id) { //sign up a new client
+    if (nb_clients >= MAX_CLIENTS) return -1;
+    Client *c = &clients[nb_clients];
+    memset(c, 0, sizeof(Client));
+    c->id = id;
+    sprintf(c->name, "Client%d", id);
+    return nb_clients++;
+}
+
+void show_clients(FILE *out) {
+    for (int i = 0; i < nb_clients; i++)
+        fprintf(out, "#%d %-10s %6.1f pts, %d deposit(s)\n",
+                clients[i].id, clients[i].name, clients[i].points, clients[i].nb_trash);
+}
+
+static suspect *sus_log = NULL;
+
+void add_suspect(Deposit d, const char *reason) {
+    suspect *s = malloc(sizeof(suspect));
+    if (!s) return;
+    s->d = d;
+    strncpy(s->reason, reason, sizeof(s->reason) - 1);
+    s->reason[sizeof(s->reason) - 1] = '\0';
+    s->next = sus_log;
+    sus_log = s;
+}
+
+/* returns the reason, or NULL if the deposit looks normal */
+const char *check_suspicious(Client *c, Deposit d) {
+    if (d.weight_kg >= SUS_WEIGHT_KG) return "very heavy deposit";
+    int n = c->nb_trash;
+    if (n >= 2 &&
+        !strcmp(c->Trash[n-1].type, d.type) && c->Trash[n-1].weight_kg == d.weight_kg &&
+        !strcmp(c->Trash[n-2].type, d.type) && c->Trash[n-2].weight_kg == d.weight_kg)
+        return "repeated identical deposits";
+    return NULL;
+}
+
+void show_suspects(FILE *out) {
+    if (!sus_log) { fprintf(out, "(none)\n"); return; }
+    for (suspect *s = sus_log; s; s = s->next)
+        fprintf(out, "deposit #%d, client %d, %s %.1f kg: %s\n",
+                s->d.id, s->d.client_id, s->d.type, s->d.weight_kg, s->reason);
+}
+
+void free_suspects(void) {
+    while (sus_log) {
+        suspect *t = sus_log;
+        sus_log = sus_log->next;
+        free(t);
+    }
+}
+
+int approve_suspect(int id) {
+    suspect **pp = &sus_log;
+    while (*pp && (*pp)->d.id != id) pp = &(*pp)->next;
+    if (!*pp) return 0;
+    suspect *s = *pp;
+    Deposit d = s->d;
+    bin *b = find_bin(d.type);
+    if (!b || !push(b, d.id, (float)d.weight_kg)) return 0;
+    processed_kg[b - bins] += d.weight_kg;
+    int idx = find_client(d.client_id);
+    if (idx >= 0) {
+        Client *c = &clients[idx];
+        c->points += search(d.type, &decision_root);
+        if (c->nb_trash < MAX_DEPOSITS) c->Trash[c->nb_trash++] = d;
+    }
+    *pp = s->next;
+    free(s);
+    return 1;
+}
+
+int reject_suspect(int id) {
+    suspect **pp = &sus_log;
+    while (*pp && (*pp)->d.id != id) pp = &(*pp)->next;
+    if (!*pp) return 0;
+    suspect *s = *pp;
+    *pp = s->next;
+    free(s);
+    return 1;
+}
+
+/* ================= CO2 ================= */
+/* kg of CO2 saved per kg recycled, same order as init_bins() (rough estimates) */
+static const double co2_per_kg[NB_BINS] = {
+    1.5,  /* Plastic */   0.3,  /* Glass */         1.0,  /* Paper */
+    0.9,  /* Cardboard */ 4.0,  /* Metal */         2.0,  /* E-waste */
+    3.0,  /* Textile */   0.05, /* Construction */  0.1,  /* Garden */
+    0.5,  /* Food waste */0.0,  /* General waste */ 0.0,  /* Chemical */
+    0.0,  /* Biomedical */0.0   /* Radioactive */
+};
+
+void show_co2(FILE *out) {
+    double total = 0;
+    for (int i = 0; i < NB_BINS; i++) total += processed_kg[i] * co2_per_kg[i];
+    fprintf(out, "CO2 saved: %.1f kg = %.1f tree-years\n", total, total / TREE_KG_CO2);
+}
+
+/* ================= PROCESSING ================= */
+void process_deposit(Deposit d) {
+    if (d.weight_kg <= 0) {
+        printf("[REJECTED] deposit %d has an invalid weight\n", d.id);
+        return;
+    }
+
+    int idx = find_client(d.client_id);
+    if (idx < 0) idx = create_client(d.client_id);
+    if (idx < 0) { printf("Client table full, deposit %d skipped.\n", d.id); return; }
+    Client *c = &clients[idx];
+
+    Node *leaf = classify(d.type);
+    strncpy(d.type, leaf->category, sizeof(d.type) - 1);
+    d.type[sizeof(d.type) - 1] = '\0';
+
+    /* suspicious -> on hold: only logged, not binned, no points, not in history */
+    const char *why = check_suspicious(c, d);
+    if (why) {
+        add_suspect(d, why);
+        printf("[SUSPECT] deposit %d put on hold: %s\n", d.id, why);
+        return;
+    }
+
+    bin *b = find_bin(leaf->category);
+    if (!b || !push(b, d.id, (float)d.weight_kg)) {
+        printf("[ALERT] bin %s is full, deposit %d rejected\n", leaf->category, d.id);
+        return;
+    }
+    processed_kg[b - bins] += d.weight_kg;
+    if (b->current_kg >= 0.9 * b->capacity_kg)
+        printf("[ALERT] bin %s is over 90%% full (%.1f / %.1f kg)\n", b->name, b->current_kg, b->capacity_kg);
+
+    c->points += leaf->points;
+    if (c->nb_trash < MAX_DEPOSITS) c->Trash[c->nb_trash++] = d;
+    else printf("History full for client %d.\n", c->id);
+}
+
+void process_queue(waste *w) {
+    int n = 0;
+    while (!is_emptywaste(w)) {
+        process_deposit(dequeue(w));
+        n++;
+    }
+    printf("%d deposit(s) processed.\n", n);
+}
+
+/* ================= FILES ================= */
+/* deposits.txt line: id type weight date client_id   (use _ for spaces: Food_waste) */
+int load_deposits(waste *w, const char *file) {
+    FILE *f = fopen(file, "r");
+    if (!f) { printf("Cannot open %s\n", file); return 0; }
     Deposit d;
-    char reason[40];
-    struct suspect *next;
-} suspect;
+    int n = 0;
+    while (fscanf(f, "%d %19s %lf %10s %d", &d.id, d.type, &d.weight_kg, d.date, &d.client_id) == 5) {
+        for (char *p = d.type; *p; p++) if (*p == '_') *p = ' ';
+        enqueue(w, d);
+        n++;
+    }
+    fclose(f);
+    return n;
+}
 
-void add_suspect(Deposit d, const char *reason);
-const char *check_suspicious(Client *c, Deposit d);  /* reason, or NULL if normal */
-void show_suspects(FILE *out);
-void free_suspects(void);
+/* sensors.txt line: bin name, then kg (e.g. "Glass 92.0" or "Food waste 40") */
+int read_sensors(const char *file) {
+    FILE *f = fopen(file, "r");
+    if (!f) { printf("Cannot open %s\n", file); return 0; }
+    char line[100];
+    int n = 0;
+    while (fgets(line, sizeof(line), f)) {
+        char *sp = strrchr(line, ' ');
+        if (!sp) continue;
+        *sp = '\0';
+        double kg = atof(sp + 1);
+        bin *b = find_bin(line);
+        if (!b) continue;
+        b->current_kg = kg;
+        n++;
+        if (kg >= 0.9 * b->capacity_kg)
+            printf("[SENSOR ALERT] bin %s is over 90%% full (%.1f / %.1f kg)\n", b->name, kg, b->capacity_kg);
+    }
+    fclose(f);
+    return n;
+}
 
-/* ---- co2 ---- */
+int save_clients(const char *file) {
+    FILE *f = fopen(file, "wb");
+    if (!f) { printf("Cannot write %s\n", file); return 0; }
+    fwrite(&nb_clients, sizeof(int), 1, f);
+    int w = (int)fwrite(clients, sizeof(Client), nb_clients, f);
+    fclose(f);
+    return w == nb_clients;
+}
 
-void show_co2(FILE *out);
+int load_clients(const char *file) {
+    FILE *f = fopen(file, "rb");
+    if (!f) return 0;   /* first run, no file yet */
+    int n = 0;
+    if (fread(&n, sizeof(int), 1, f) != 1 || n < 0 || n > MAX_CLIENTS) {
+        printf("%s is invalid or corrupted.\n", file);
+        fclose(f);
+        return 0;
+    }
+    nb_clients = (int)fread(clients, sizeof(Client), n, f);
+    fclose(f);
+    return nb_clients;
+}
 
-/* ---- processing ---- */
+static void write_stack(FILE *f, bin_element *e, int i) {
+    if (!e) return;
+    write_stack(f, e->next, i);
+    fprintf(f, "%d %d %f\n", i, e->id, e->weight_kg);
+}
 
-void process_deposit(Deposit d);
-void process_queue(waste *w);
+int save_bins(const char *file) {
+    FILE *f = fopen(file, "w");
+    if (!f) { printf("Cannot write %s\n", file); return 0; }
+    for (int i = 0; i < NB_BINS; i++)
+        write_stack(f, bins[i].first, i);
+    fclose(f);
+    return 1;
+}
 
-/* ---- files ---- */
+int load_bins(const char *file) {
+    FILE *f = fopen(file, "r");
+    if (!f) return 0;
+    int i, id, n = 0;
+    float kg;
+    while (fscanf(f, "%d %d %f", &i, &id, &kg) == 3)
+        if (i >= 0 && i < NB_BINS && push(&bins[i], id, kg)) n++;
+    fclose(f);
+    return n;
+}
 
-int load_deposits(waste *w, const char *file);
-int read_sensors(const char *file);
-int save_clients(const char *file);
-int load_clients(const char *file);
-int write_report(const char *file);
+static void write_suspects(FILE *f, suspect *s) {
+    if (!s) return;
+    write_suspects(f, s->next);
+    char t[sizeof(s->d.type)];
+    strcpy(t, s->d.type);
+    for (char *p = t; *p; p++) if (*p == ' ') *p = '_';
+    fprintf(f, "%d %s %.2f %s %d\n%s\n", s->d.id, t, s->d.weight_kg, s->d.date, s->d.client_id, s->reason);
+}
 
-/* ---- stations ---- */
+int save_suspects(const char *file) {
+    FILE *f = fopen(file, "w");
+    if (!f) { printf("Cannot write %s\n", file); return 0; }
+    write_suspects(f, sus_log);
+    fclose(f);
+    return 1;
+}
 
-/* station network (binary tree with gateways) */
-typedef struct station {
-    int id;
-    int hasGateway;
-    int covered;
-    struct station *left;
-    struct station *right;
-} station;
+int load_suspects(const char *file) {
+    FILE *f = fopen(file, "r");
+    if (!f) return 0;
+    Deposit d;
+    char reason[200];
+    int n = 0;
+    memset(&d, 0, sizeof(d));
+    while (fscanf(f, "%d %19s %lf %10s %d ", &d.id, d.type, &d.weight_kg, d.date, &d.client_id) == 5
+           && fgets(reason, sizeof(reason), f)) {
+        reason[strcspn(reason, "\n")] = '\0';
+        for (char *p = d.type; *p; p++) if (*p == '_') *p = ' ';
+        add_suspect(d, reason);
+        n++;
+    }
+    fclose(f);
+    return n;
+}
 
-extern station *station_by_id[NB_NODES];
-
-station *new_station(int id, station *righty, station *lefty);  /* right first, then left */
-int min_Gateway(station *s);
-int has_Gateaway(station *s);
-int is_covered(station *s, station *x);
-void show_stations(station *root, station *s);
-void free_stations(station *s);
-station *build_station_tree(void);
-
-/* ---- route ---- */
-
-typedef struct { double x, y; } point;
-
-/* where each node is drawn (0..1), indexed by station id */
-extern const point node_pos[NB_NODES];
-
-typedef struct {
-    int nodes[64];    /* full path, depot first and last */
-    int n;
-    double km;
-    int nb_stops;     /* stations that need a pickup */
-} route;
-
-int station_needs_pickup(int node);
-int plan_route(station *root, route *r);
-float collect_at(int node);
-void show_route(FILE *out, const route *r);
-
-#endif
+int write_report(const char *file) {
+    FILE *f = fopen(file, "w");
+    if (!f) { printf("Cannot write %s\n", file); return 0; }
+    fprintf(f, "===== RECYCLING CENTER REPORT =====\n\n--- Bins ---\n");
+    show_bins(f);
+    fprintf(f, "\n--- Clients ---\n");
+    show_clients(f);
+    fprintf(f, "\n--- Suspicious deposits ---\n");
+    show_suspects(f);
+    fprintf(f, "\n--- Environment ---\n");
+    show_co2(f);
+    fclose(f);
+    return 1;
+}
