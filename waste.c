@@ -124,7 +124,7 @@ Deposit dequeue(waste *w) { //removes a deposit from the queue
 bin bins[NB_BINS];
 double processed_kg[NB_BINS];
 
-static void init_bin(bin *b, const char *name, double capacity) {
+static void init_bin(bin *b, const char *name, double capacity) { 
     strncpy(b->name, name, sizeof(b->name) - 1);
     b->name[sizeof(b->name) - 1] = '\0';
     b->first = NULL;
@@ -133,7 +133,7 @@ static void init_bin(bin *b, const char *name, double capacity) {
     b->capacity_kg = capacity;
 }
 
-void init_bins(void) {
+void init_bins(void) { //our dear bins
     init_bin(&bins[0],  "Plastic",       500);
     init_bin(&bins[1],  "Glass",         500);
     init_bin(&bins[2],  "Paper",         400);
@@ -150,13 +150,13 @@ void init_bins(void) {
     init_bin(&bins[13], "Radioactive",    50);
 }
 
-bin *find_bin(const char *name) {
+bin *find_bin(const char *name) { //finds a bin using its name
     for (int i = 0; i < NB_BINS; i++)
         if (!strcmp(bins[i].name, name)) return &bins[i];
     return NULL;
 }
 
-bool push(bin *b, int id, float kg) {
+bool push(bin *b, int id, float kg) { //adds from waste to bin
     if (b->current_kg + kg > b->capacity_kg) return false;
     bin_element *e = malloc(sizeof(bin_element));
     if (!e) return false;
@@ -170,7 +170,7 @@ bool push(bin *b, int id, float kg) {
     return true;
 }
 
-float pop(bin *b) {            /* check b->first != NULL before calling */
+float pop(bin *b) {            ///removes teh most recent waste
     bin_element *e = b->first;
     float kg = e->weight_kg;
     b->first = e->next;
@@ -180,8 +180,7 @@ float pop(bin *b) {            /* check b->first != NULL before calling */
     return kg;
 }
 
-/* empty one bin, last in = first out (also resets bins whose level came from a sensor) */
-float empty_bin(bin *b) {
+float empty_bin(bin *b) { //empties a bin
     float freed = b->current_kg;
     printf("%s (LIFO):", b->name);
     while (b->first) {
@@ -194,7 +193,7 @@ float empty_bin(bin *b) {
     return freed;
 }
 
-void recycle_all(void) {
+void recycle_all(void) { ///empties all bins
     for (int i = 0; i < NB_BINS; i++)
         if (bins[i].first || bins[i].current_kg > 0) empty_bin(&bins[i]);
 }
@@ -206,17 +205,16 @@ void show_bins(FILE *out) {
                 100.0 * bins[i].current_kg / bins[i].capacity_kg, bins[i].nb_value);
 }
 
-/* ================= CLIENTS ================= */
 Client clients[MAX_CLIENTS];
 int nb_clients = 0;
 
-int find_client(int id) {
+int find_client(int id) { //use id to find client
     for (int i = 0; i < nb_clients; i++)
         if (clients[i].id == id) return i;
     return -1;
 }
 
-int create_client(int id) {
+int create_client(int id) { //sign up a new client
     if (nb_clients >= MAX_CLIENTS) return -1;
     Client *c = &clients[nb_clients];
     memset(c, 0, sizeof(Client));
@@ -231,7 +229,6 @@ void show_clients(FILE *out) {
                 clients[i].id, clients[i].name, clients[i].points, clients[i].nb_trash);
 }
 
-/* ================= SUSPICIOUS DEPOSITS (on hold) ================= */
 static suspect *sus_log = NULL;
 
 void add_suspect(Deposit d, const char *reason) {
