@@ -5,12 +5,14 @@
 /* ================= STATION NETWORK (binary tree) ================= */
 station *new_station(int id, station *righty, station *lefty) {   /* note: right first, then left */
     station *s = calloc(1, sizeof(station));
+    if (!s) return NULL;
     s->id = id;
     s->right = righty;
     s->left = lefty;
     return s;
 }
 
+/* greedy bottom-up: 0 = not covered, 1 = covered, 2 = has a gateway */
 static int place(station *s, int *c) {
     if (!s) return 1;
     int l = place(s->left, c);
@@ -23,10 +25,17 @@ static int place(station *s, int *c) {
     return (l == 2 || r == 2);
 }
 
+static void clear_gateways(station *s) {
+    if (!s) return;
+    s->hasGateway = 0;
+    clear_gateways(s->left);
+    clear_gateways(s->right);
+}
+
 int min_Gateway(station *s) {
     int c = 0;
-    int res = place(s, &c);
-    if (res == 0) {
+    clear_gateways(s);
+    if (place(s, &c) == 0) {
         s->hasGateway = 1;
         c++;
     }
@@ -39,7 +48,8 @@ int has_Gateaway(station *s) {
 
 int is_covered(station *s, station *x) {
     if (!s) return 0;
-    else if (s->left == x || s->right == x) return (has_Gateaway(s) || has_Gateaway(x) || has_Gateaway(x->right) || has_Gateaway(x->left));
+    else if (s->left == x || s->right == x)
+        return (has_Gateaway(s) || has_Gateaway(x) || has_Gateaway(x->right) || has_Gateaway(x->left));
     int l = is_covered(s->left, x);
     int r = is_covered(s->right, x);
     return (l || r);
