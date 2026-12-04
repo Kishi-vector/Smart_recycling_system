@@ -158,7 +158,7 @@ Node *classify(const char *item) {
     while (n->question)
         n = (complex || ask(n->question, item)) ? n->yes : n->no;
     return n;
-}================= QUEUE OF DEPOSITS ================= */
+}//================= QUEUE OF DEPOSITS ================= */
 void init_waste(waste *w) {
     w->first = NULL;
     w->last = NULL;
