@@ -92,6 +92,22 @@ static void send_truck(void) {
     for (int i = 1; i < r.n; i++)
         if (station_needs_pickup(r.nodes[i])) { printf("Station %d: ", r.nodes[i]); collect_at(r.nodes[i]); }
 }
+/* ================= ADMIN ================= */
+static void admin_menu(void) {
+    int choice;
+    do {
+        printf("\n=== ADMIN ===\n1. Bins\n2. Held deposits\n3. Approve deposit\n4. Reject deposit\n5. Stations\n6. Truck\n0. Back\n");
+        choice = read_int("> ");
+        switch (choice) {
+        case 1: show_bins(stdout); break;
+        case 2: show_suspects(stdout); break;
+        case 3: printf(approve_suspect(read_int("Deposit id: ")) ? "Approved.\n" : "Not found or bin full.\n"); break;
+        case 4: printf(reject_suspect(read_int("Deposit id: ")) ? "Rejected.\n" : "Not found.\n"); break;
+        case 5: show_stations(net, net); break;
+        case 6: send_truck(); break;
+        }
+    } while (choice != 0);
+}
 
 /* ================= MAIN ================= */
 int main(void) {
@@ -112,7 +128,7 @@ int main(void) {
 
     int choice;
     do {
-        printf("\n===== RECYCLING CENTER =====\n1. Client login\n2. Register\n0. Quit\n");
+        printf("\n===== RECYCLING CENTER =====\n1. Client login\n2. Register\n3. Admin\n0. Quit\n");
         choice = read_int("> ");
         if (choice == 1 || choice == 2) {
             int id = read_int("Client id: ");
@@ -120,6 +136,7 @@ int main(void) {
             if (me < 0) printf(choice == 2 ? "Cannot register this id.\n" : "Unknown id, register first.\n");
             else client_menu(me);
         }
+        else if (choice == 3) admin_menu();
     } while (choice != 0);
 
     save_all();
