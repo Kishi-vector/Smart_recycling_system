@@ -149,11 +149,15 @@ Node *classify(const char *item) {                /* walks the tree using ask() 
     Node *leaf = find_leaf(&decision_root, item);
     if (leaf) return leaf;
     Node *n = &decision_root;
+    char t1[20], t2[20];
+    if (lookup_answer("Complex?", item) == 1 && sscanf(item, "%19s %19s", t1, t2) == 2) {
+        Node *p = common_parent(t1, t2);
+        if (p) n = p;
+    }
     while (n->question)
         n = ask(n->question, item) ? n->yes : n->no;
     return n;
 }
-
 /* ================= QUEUE OF DEPOSITS ================= */
 void init_waste(waste *w) {
     w->first = NULL;
