@@ -145,20 +145,20 @@ int ask(const char *q, const char *item) {
     return c == 'y' || c == 'Y';
 }
 
-Node *classify(const char *item) {                /* walks the tree using ask() */
+Node *classify(const char *item) {
     Node *leaf = find_leaf(&decision_root, item);
     if (leaf) return leaf;
     Node *n = &decision_root;
     char t1[20], t2[20];
+    int complex = 0;
     if (lookup_answer("Complex?", item) == 1 && sscanf(item, "%19s %19s", t1, t2) == 2) {
         Node *p = common_parent(t1, t2);
-        if (p) n = p;
+        if (p) { n = p; complex = 1; }
     }
     while (n->question)
-        n = ask(n->question, item) ? n->yes : n->no;
+        n = (complex || ask(n->question, item)) ? n->yes : n->no;
     return n;
-}
-/* ================= QUEUE OF DEPOSITS ================= */
+}================= QUEUE OF DEPOSITS ================= */
 void init_waste(waste *w) {
     w->first = NULL;
     w->last = NULL;
