@@ -177,6 +177,8 @@ static void on_quit(GtkWidget *w, gpointer d) {
     (void)w; (void)d;
     if (timer_id) g_source_remove(timer_id);
     save_clients("clients.dat");
+    save_bins("bins.txt");
+    save_suspects("suspects.txt");
     gtk_main_quit();
 }
 
