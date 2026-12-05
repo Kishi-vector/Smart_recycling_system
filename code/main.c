@@ -85,12 +85,13 @@ static void client_menu(int me) {
 }
 
 /* ================= CENTER SIDE (runs by itself at startup) ================= */
-static void send_truck(void) {
+static int send_truck(void) {
     route r;
-    if (!plan_route(net, &r)) { printf("No bin is over %.0f%% full, no trip needed.\n", PICKUP_THRESHOLD * 100); return; }
+    if (!plan_route(net, &r)) { printf("No city bin is over %.0f%% full, no trip needed.\n", PICKUP_THRESHOLD * 100); return 0; }
     show_route(stdout, &r);
     for (int i = 1; i < r.n; i++)
         if (station_needs_pickup(r.nodes[i])) { printf("Station %d: ", r.nodes[i]); collect_at(r.nodes[i]); }
+    return 1;
 }
 /* ================= ADMIN ================= */
 static void admin_menu(void) {
@@ -120,11 +121,12 @@ int main(void) {
     load_suspects(FILE_SUSPECTS);
 
     /* the center's side, no menu: scanned deposits, sensors, then the truck if a bin is full */
-    load_deposits(&queue, FILE_DEPOSITS);
-    for (waste_element *e = queue.first; e; e = e->next) register_client(e->e.client_id);
-    process_queue(&queue);
     read_sensors(FILE_SENSORS);
-    send_truck();
+    if (send_truck()) {
+        load_deposits(&queue, FILE_DEPOSITS);
+        for (waste_element *e = queue.first; e; e = e->next) register_client(e->e.client_id);
+        process_queue(&queue);
+    }
 
     int choice;
     do {
