@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include "recycling.h"
 
-/* ================= STATION NETWORK (binary tree) ================= */
-station *new_station(int id, station *righty, station *lefty) {   /* note: right first, then left */
+//this part handles our network of stations
+station *new_station(int id, station *righty, station *lefty) {   
     station *s = calloc(1, sizeof(station));
     if (!s) return NULL;
     s->id = id;
