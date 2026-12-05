@@ -166,8 +166,8 @@ void init_waste(waste *w) { //initializes a waste queue
 bool is_emptywaste(waste *w) { //checks if our queue is empty (true=empty)
     return w->nb_values == 0;
 }
-
-void enqueue(waste *w, Deposit d) { //adds a deposit into our queue
+//deposits read from deposits.txt which is the trash we got from our trucks
+void enqueue(waste *w, Deposit d) { //adds a deposit into our queue (last)
     waste_element *k = malloc(sizeof(waste_element));
     if (!k) return;
     k->e = d;
@@ -178,7 +178,7 @@ void enqueue(waste *w, Deposit d) { //adds a deposit into our queue
     w->nb_values++;
 }
 
-Deposit dequeue(waste *w) {
+Deposit dequeue(waste *w) { //removes a deposit out of our queue (first)
     Deposit empty = {0};
     if (is_emptywaste(w)) return empty;
     waste_element *x = w->first;
@@ -194,10 +194,10 @@ void free_waste(waste *w) {
     while (!is_emptywaste(w)) dequeue(w);
 }
 
-/* ================= BINS (stacks) ================= */
+//bins of each category(after classification)
 bin bins[NB_BINS];
-double processed_kg[NB_BINS];
-double city_kg[NB_NODES];                         /* city bin of each station, filled by the sensors */
+double processed_kg[NB_BINS]                       //our post-classification kg of each bin
+double city_kg[NB_NODES];                         // the city bin
 
 static void init_bin(bin *b, const char *name, double capacity) {
     strncpy(b->name, name, sizeof(b->name) - 1);
