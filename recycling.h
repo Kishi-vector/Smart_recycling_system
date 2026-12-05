@@ -90,6 +90,7 @@ typedef struct {
 extern int (*ask_hook)(const char *, const char *);
 extern bin bins[NB_BINS];
 extern double processed_kg[NB_BINS];
+extern double city_kg[NB_BINS];
 extern Client clients[MAX_CLIENTS];
 extern int nb_clients;
 extern station *station_by_id[NB_NODES];
