@@ -1,4 +1,4 @@
-/* Generates deposits.txt, sensors.txt and answers.txt in the current folder. */
+/* Generates deposits.txt (with a few bad ones at the end), sensors.txt and answers.txt in the current folder. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -13,6 +13,16 @@ static const char *NO[] = {"Hazardous?", "Electronic?", "Metal?", "Glass?",
 
 static double rnd(double a, double b) { return a + (b - a) * rand() / RAND_MAX; }
 
+/* deposits the center must hold or reject, so the admin panel and the warnings have something to show */
+static void bad_deposits(FILE *f, int id) {
+    fprintf(f, "%d Metal 250.0 2026-12-05 101\n", id);          /* held: very heavy (admin option 2) */
+    fprintf(f, "%d Glass 3.0 2026-12-05 101\n", id + 1);
+    fprintf(f, "%d Glass 3.0 2026-12-05 101\n", id + 1);        /* rejected: duplicate id */
+    fprintf(f, "%d Radioactive 40.0 2026-12-05 101\n", id + 2);
+    fprintf(f, "%d Radioactive 40.0 2026-12-05 102\n", id + 3); /* rejected: bin full (50 kg) */
+    fprintf(f, "%d Plastic -2.0 2026-12-05 101\n", id + 4);      /* skipped with a warning: invalid weight */
+}
+
 int main(int argc, char **argv) {
     int n = argc > 1 ? atoi(argv[1]) : 20, i, j, hot;
     FILE *f;
@@ -22,6 +32,7 @@ int main(int argc, char **argv) {
     for (i = 1; i <= n; i++)
         fprintf(f, "%d %s %.1f 2026-12-%02d %d\n", i, TYPES[rand() % 15],
                 rnd(0.1, 10), 1 + rand() % 5, 101 + rand() % 10);
+    bad_deposits(f, n + 1);
     fclose(f);
 
     /* sensors.txt: station_id kg. One city bin is always nearly full (>= 720 of 800 kg), so a truck goes out */
