@@ -120,12 +120,13 @@ int main(void) {
     load_bins(FILE_BINS);
     load_suspects(FILE_SUSPECTS);
 
-    /* the center's side, no menu: scanned deposits, sensors, then the truck if a bin is full */
+    /* the center's side, no menu: sensors, then the truck if a bin is full, then the trash it brought is sorted */
     read_sensors(FILE_SENSORS);
     if (send_truck()) {
         load_deposits(&queue, FILE_DEPOSITS);
         for (waste_element *e = queue.first; e; e = e->next) register_client(e->e.client_id);
         process_queue(&queue);
+        process_bins();                           /* processing time: recycle the full bins */
     }
 
     int choice;
