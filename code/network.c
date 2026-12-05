@@ -143,9 +143,7 @@ static void walk(station *s, route *r) { //truck is at s,walk makes it go down i
     }
 }
 
-/* in a tree there is only one road between two stations, so the shortest round trip
- * is: depot -> root, visit only the branches that need a pickup, and come back */
-int plan_route(station *root, route *r) {
+int plan_route(station *root, route *r) { //builds the path for our truck
     r->n = 0;
     r->km = 0;
     r->nb_stops = 0;
@@ -154,16 +152,14 @@ int plan_route(station *root, route *r) {
     if (!r->nb_stops || !subtree_needs(root)) return 0;
 
     add_node(r, 0);
-    r->km += km_to_parent[root->id];      /* depot -> root */
+    r->km += km_to_parent[root->id];     //up
     add_node(r, root->id);
     walk(root, r);
-    r->km += km_to_parent[root->id];      /* root -> depot */
+    r->km += km_to_parent[root->id];     //down
     add_node(r, 0);
     return r->nb_stops;
 }
-
-/* empty the city bin at this station */
-float collect_at(int node) {
+float collect_at(int node) { //delivers the collected deposits
     float total = 0;
     if (node >= 1 && node < NB_NODES) {
         total = city_kg[node];
@@ -173,7 +169,7 @@ float collect_at(int node) {
     return total;
 }
 
-void show_route(FILE *out, const route *r) {
+void show_route(FILE *out, const route *r) { //prints our planned path
     fprintf(out, "Truck route (%.1f km): ", r->km);
     for (int i = 0; i < r->n; i++) {
         if (r->nodes[i] == 0) fprintf(out, "Depot");
