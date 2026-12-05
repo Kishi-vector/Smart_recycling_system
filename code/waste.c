@@ -199,7 +199,7 @@ void free_waste(waste *w) {
 /* ================= BINS (stacks) ================= */
 bin bins[NB_BINS];
 double processed_kg[NB_BINS];
-double city_kg[NB_BINS];
+double city_kg[NB_NODES];                         /* city bin of each station, filled by the sensors */
 
 static void init_bin(bin *b, const char *name, double capacity) {
     strncpy(b->name, name, sizeof(b->name) - 1);
@@ -504,24 +504,19 @@ int load_deposits(waste *w, const char *file) {
     return n;
 }
 
-/* sensors.txt line: bin name, then kg (e.g. "Glass 92.0" or "Food waste 40") */
+/* sensors.txt line: station_id kg (e.g. "8 470" or "5 760.5") */
 int read_sensors(const char *file) {
     FILE *f = fopen(file, "r");
     if (!f) { printf("Cannot open %s\n", file); return 0; }
-    char line[100];
-    int n = 0;
-    while (fgets(line, sizeof(line), f)) {
-        line[strcspn(line, "\r\n")] = '\0';
-        char *sp = strrchr(line, ' ');
-        if (!sp) continue;
-        *sp = '\0';
-        double kg = atof(sp + 1);
-        bin *b = find_bin(line);
-        if (!b) continue;
-        city_kg[b - bins] = kg;
+    int id, n = 0;
+    double kg;
+    while (fscanf(f, "%d %lf", &id, &kg) == 2) {
+        if (id < 1 || id >= NB_NODES || kg < 0) continue;
+        city_kg[id] = kg;
         n++;
-        if (kg >= 0.9 * b->capacity_kg)
-            printf("[SENSOR ALERT] bin %s is over 90%% full (%.1f / %.1f kg)\n", b->name, kg, b->capacity_kg);
+        if (kg >= PICKUP_THRESHOLD * CITY_BIN_CAPACITY)
+            printf("[SENSOR ALERT] city bin at station %d is over %.0f%% full (%.1f / %d kg)\n",
+                   id, PICKUP_THRESHOLD * 100, kg, CITY_BIN_CAPACITY);
     }
     fclose(f);
     return n;
