@@ -5,7 +5,7 @@
 
 int (*ask_hook)(const char *, const char *) = NULL;
 
-/* ================= DECISION TREE ================= */
+//our decision tree
 static Node radioactive = {NULL, NULL, NULL, "Radioactive", 20};
 static Node biomedical = {NULL, NULL, NULL, "Biomedical", 20};
 static Node chemical = {NULL, NULL, NULL, "Chemical", 18};
