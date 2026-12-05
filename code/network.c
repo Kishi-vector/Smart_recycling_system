@@ -42,7 +42,7 @@ int min_Gateway(station *s) { //puts the minimum amount of gateways that would t
     return c;
 }
 
-int has_Gataway(station *s) { //checks if a station has a gataway
+int has_Gateway(station *s) { //checks if a station has a gateway
     return (s != NULL && s->hasGateway == 1);
 }
 
