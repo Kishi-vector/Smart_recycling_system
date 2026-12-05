@@ -299,13 +299,13 @@ void show_bins(FILE *out) { //prints status of all of our post-classified bins r
 Client clients[MAX_CLIENTS];
 int nb_clients = 0;
 
-int find_client(int id) {
+int find_client(int id) {      //given the id of a client, returns his index in the chained list
     for (int i = 0; i < nb_clients; i++)
         if (clients[i].id == id) return i;
     return -1;
 }
 
-int create_client(int id) {
+int create_client(int id) {   //creates a new client
     if (nb_clients >= MAX_CLIENTS) return -1;
     Client *c = &clients[nb_clients];
     memset(c, 0, sizeof(Client));
@@ -314,27 +314,27 @@ int create_client(int id) {
     return nb_clients++;
 }
 
-int register_client(int id) {                     /* sign up only if not registered yet */
+int register_client(int id) {       //registers a new client
     int i = find_client(id);
     return i >= 0 ? i : create_client(id);
 }
 
-void show_clients(FILE *out) {
+void show_clients(FILE *out) { //prints all clients
     for (int i = 0; i < nb_clients; i++)
         fprintf(out, "#%d %-10s %6.1f pts, %d deposit(s)\n",
                 clients[i].id, clients[i].name, clients[i].points, clients[i].nb_trash);
 }
 
-/* ================= SUSPICIOUS DEPOSITS ================= */
-static suspect *sus_log = NULL;
+//questionable deposits
+static suspect *sus_log = NULL; //chained list of questionable deposits and their reasons 
 
-static int is_suspect_id(int id) {
+static int is_suspect_id(int id) { //checks if a  deposit's id is in the suspect list
     for (suspect *s = sus_log; s; s = s->next)
         if (s->d.id == id) return 1;
     return 0;
 }
 
-void add_suspect(Deposit d, const char *reason) {
+void add_suspect(Deposit d, const char *reason) { //adds an id to our suspects list
     suspect *s = malloc(sizeof(suspect));
     if (!s) return;
     s->d = d;
@@ -344,8 +344,7 @@ void add_suspect(Deposit d, const char *reason) {
     sus_log = s;
 }
 
-/* returns the reason, or NULL if the deposit looks normal */
-const char *check_suspicious(Client *c, Deposit d) {
+const char *check_suspicious(Client *c, Deposit d) { //checks if a deposit is sus and adds teh reason
     if (d.weight_kg >= SUS_WEIGHT_KG) return "very heavy deposit";
     int n = c->nb_trash;
     if (n >= 2 &&
@@ -355,14 +354,14 @@ const char *check_suspicious(Client *c, Deposit d) {
     return NULL;
 }
 
-void show_suspects(FILE *out) {
+void show_suspects(FILE *out) { //prints out the sus deposits along with their client and content
     if (!sus_log) { fprintf(out, "(none)\n"); return; }
     for (suspect *s = sus_log; s; s = s->next)
         fprintf(out, "deposit #%d, client %d, %s %.1f kg: %s\n",
                 s->d.id, s->d.client_id, s->d.type, s->d.weight_kg, s->reason);
 }
 
-void free_suspects(void) {
+void free_suspects(void) { //empties the chained list (memory clean up)
     while (sus_log) {
         suspect *t = sus_log;
         sus_log = sus_log->next;
@@ -370,7 +369,7 @@ void free_suspects(void) {
     }
 }
 
-int approve_suspect(int id) {
+int approve_suspect(int id) { //a held sus deposit got approved
     suspect **pp = &sus_log;
     while (*pp && (*pp)->d.id != id) pp = &(*pp)->next;
     if (!*pp) return 0;
@@ -390,7 +389,7 @@ int approve_suspect(int id) {
     return 1;
 }
 
-int reject_suspect(int id) {
+int reject_suspect(int id) { //a held sus deposit is rejected
     suspect **pp = &sus_log;
     while (*pp && (*pp)->d.id != id) pp = &(*pp)->next;
     if (!*pp) return 0;
@@ -400,8 +399,7 @@ int reject_suspect(int id) {
     return 1;
 }
 
-/* ================= CO2 ================= */
-/* kg of CO2 saved per kg recycled, same order as init_bins() (rough estimates) */
+//how much CO2 is saved by each kg?
 static const double co2_per_kg[NB_BINS] = {
     1.5,  /* Plastic */   0.3,  /* Glass */         1.0,  /* Paper */
     0.9,  /* Cardboard */ 4.0,  /* Metal */         2.0,  /* E-waste */
@@ -410,13 +408,12 @@ static const double co2_per_kg[NB_BINS] = {
     0.0,  /* Biomedical */0.0   /* Radioactive */
 };
 
-void show_co2(FILE *out) {
+void show_co2(FILE *out) {  //prints the center's total CO2 saved
     double total = 0;
     for (int i = 0; i < NB_BINS; i++) total += processed_kg[i] * co2_per_kg[i];
     fprintf(out, "CO2 saved: %.1f kg = %.1f tree-years\n", total, total / TREE_KG_CO2);
 }
-
-double client_co2(Client *c) {                    /* CO2 saved by one client's deposits */
+double client_co2(Client *c) {   //calculates the amount of CO2 saved by a client
     double total = 0;
     for (int i = 0; i < c->nb_trash; i++) {
         bin *b = find_bin(c->Trash[i].type);
@@ -425,7 +422,7 @@ double client_co2(Client *c) {                    /* CO2 saved by one client's d
     return total;
 }
 
-int show_warnings(FILE *out, int client_id) {     /* deposits of this client that are on hold */
+int show_warnings(FILE *out, int client_id) {    //prints warning for questionable deposits
     int n = 0;
     for (suspect *s = sus_log; s; s = s->next)
         if (s->d.client_id == client_id) {
@@ -435,8 +432,7 @@ int show_warnings(FILE *out, int client_id) {     /* deposits of this client tha
     return n;
 }
 
-/* ================= PROCESSING ================= */
-void process_deposit(Deposit d) {
+void judge_deposit(Deposit d) { //validates a deposit (not sus or invalid)
     if (d.weight_kg <= 0) {
         printf("[REJECTED] deposit %d has an invalid weight\n", d.id);
         return;
@@ -454,7 +450,7 @@ void process_deposit(Deposit d) {
     strncpy(d.type, leaf->category, sizeof(d.type) - 1);
     d.type[sizeof(d.type) - 1] = '\0';
 
-    /* suspicious -> on hold: only logged, not binned, no points, not in history */
+   //sus, gets put on hold
     const char *why = check_suspicious(c, d);
     if (why) {
         add_suspect(d, why);
@@ -476,18 +472,18 @@ void process_deposit(Deposit d) {
     else printf("History full for client %d.\n", c->id);
 }
 
-void process_queue(waste *w) {
+void process_queue(waste *w) { //only valid gets classified
     int n = 0;
     while (!is_emptywaste(w)) {
-        process_deposit(dequeue(w));
+        judge_deposit(dequeue(w));
         n++;
     }
     printf("%d deposit(s) processed.\n", n);
 }
 
-/* ================= FILES ================= */
-/* deposits.txt line: id type weight date client_id   (use _ for spaces: Food_waste) */
-int load_deposits(waste *w, const char *file) {
+//les fichiers
+//deposits.txt
+int load_deposits(waste *w, const char *file) { //reads our deposits.txt file and makes the way for enqueue
     FILE *f = fopen(file, "r");
     if (!f) { printf("Cannot open %s\n", file); return 0; }
     char line[200];
@@ -510,9 +506,8 @@ int load_deposits(waste *w, const char *file) {
     fclose(f);
     return n;
 }
-
-/* sensors.txt line: station_id kg (e.g. "8 470" or "5 760.5") */
-int read_sensors(const char *file) {
+//sensors.txt
+int read_sensors(const char *file) { //reads and fills city_kg, which we use to track teh necessity of a truck dispatch
     FILE *f = fopen(file, "r");
     if (!f) { printf("Cannot open %s\n", file); return 0; }
     int id, n = 0;
@@ -537,10 +532,10 @@ int save_clients(const char *file) {
     fclose(f);
     return w == nb_clients;
 }
-
+/////saving and loading clients between runs so no data is lost
 int load_clients(const char *file) {
     FILE *f = fopen(file, "rb");
-    if (!f) return 0;                             /* first run, no file yet */
+    if (!f) return 0;                             
     int n = 0;
     if (fread(&n, sizeof(int), 1, f) != 1 || n < 0 || n > MAX_CLIENTS) {
         printf("%s is invalid or corrupted.\n", file);
@@ -552,13 +547,13 @@ int load_clients(const char *file) {
     return nb_clients;
 }
 
-static void write_stack(FILE *f, bin_element *e, int i) {   /* oldest first, so load rebuilds the same stack */
+static void write_stack(FILE *f, bin_element *e, int i) {  //saves a bin content to bins.txt
     if (!e) return;
     write_stack(f, e->next, i);
     fprintf(f, "%d %d %f\n", i, e->id, e->weight_kg);
 }
 
-int save_bins(const char *file) {
+int save_bins(const char *file) { //
     FILE *f = fopen(file, "w");
     if (!f) { printf("Cannot write %s\n", file); return 0; }
     for (int i = 0; i < NB_BINS; i++)
@@ -566,7 +561,7 @@ int save_bins(const char *file) {
     fclose(f);
     return 1;
 }
-
+//same as what we did for clients, saving progress between runs
 int load_bins(const char *file) {
     FILE *f = fopen(file, "r");
     if (!f) return 0;
@@ -578,7 +573,7 @@ int load_bins(const char *file) {
     return n;
 }
 
-static void write_suspects(FILE *f, suspect *s) {
+static void write_suspects(FILE *f, suspect *s) { //saves suspects to suspects.txt
     if (!s) return;
     write_suspects(f, s->next);
     char t[sizeof(s->d.type)];
@@ -594,7 +589,7 @@ int save_suspects(const char *file) {
     fclose(f);
     return 1;
 }
-
+//same as the two before
 int load_suspects(const char *file) {
     FILE *f = fopen(file, "r");
     if (!f) return 0;
