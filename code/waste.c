@@ -299,7 +299,7 @@ void show_bins(FILE *out) { //prints status of all of our post-classified bins r
 Client clients[MAX_CLIENTS];
 int nb_clients = 0;
 
-int find_client(int id) {      //given the id of a client, returns his index in the chained list
+int find_client(int id) {      //given the id of a client, returns his index in the list
     for (int i = 0; i < nb_clients; i++)
         if (clients[i].id == id) return i;
     return -1;
@@ -334,7 +334,7 @@ static int is_suspect_id(int id) { //checks if a  deposit's id is in the suspect
     return 0;
 }
 
-void add_suspect(Deposit d, const char *reason) { //adds an id to our suspects list
+void add_suspect(Deposit d, const char *reason) { //adds an deposit to the suspect list
     suspect *s = malloc(sizeof(suspect));
     if (!s) return;
     s->d = d;
@@ -432,7 +432,7 @@ int show_warnings(FILE *out, int client_id) {    //prints warning for questionab
     return n;
 }
 
-void judge_deposit(Deposit d) { //validates a deposit (not sus or invalid)
+void judge_deposit(Deposit d) { //validates and classifies a deposit (not sus or invalid)
     if (d.weight_kg <= 0) {
         printf("[REJECTED] deposit %d has an invalid weight\n", d.id);
         return;
