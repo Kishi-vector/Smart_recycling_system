@@ -505,7 +505,7 @@ int load_deposits(waste *w, const char *file) {
 }
 
 /* sensors.txt line: bin name, then kg (e.g. "Glass 92.0" or "Food waste 40") */
-int read_sensors(const char *file) {
+int _sensors(const char *file) {
     FILE *f = fopen(file, "r");
     if (!f) { printf("Cannot open %s\n", file); return 0; }
     char line[100];
