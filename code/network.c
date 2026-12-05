@@ -3,7 +3,7 @@
 #include "recycling.h"
 
 //this part handles our network of stations
-station *new_station(int id, station *righty, station *lefty) {   
+station *new_station(int id, station *righty, station *lefty) {   //creates a new station
     station *s = calloc(1, sizeof(station));
     if (!s) return NULL;
     s->id = id;
@@ -12,8 +12,8 @@ station *new_station(int id, station *righty, station *lefty) {
     return s;
 }
 
-/* greedy bottom-up: 0 = not covered, 1 = covered, 2 = has a gateway */
-static int place(station *s, int *c) {
+// 0 = not covered, 1 = covered, 2 = has a gateway
+static int place(station *s, int *c) { //puts the minimum amount of gateways that would track our sensors
     if (!s) return 1;
     int l = place(s->left, c);
     int r = place(s->right, c);
@@ -25,14 +25,14 @@ static int place(station *s, int *c) {
     return (l == 2 || r == 2);
 }
 
-static void clear_gateways(station *s) {
+static void clear_gateways(station *s) { //clears the tree before we place our gateways
     if (!s) return;
     s->hasGateway = 0;
     clear_gateways(s->left);
     clear_gateways(s->right);
 }
 
-int min_Gateway(station *s) {
+int min_Gateway(station *s) { //puts the minimum amount of gateways that would track our sensors
     int c = 0;
     clear_gateways(s);
     if (place(s, &c) == 0) {
@@ -42,11 +42,11 @@ int min_Gateway(station *s) {
     return c;
 }
 
-int has_Gateaway(station *s) {
+int has_Gataway(station *s) { //checks if a station has a gataway
     return (s != NULL && s->hasGateway == 1);
 }
 
-int is_covered(station *s, station *x) {
+int is_covered(station *s, station *x) { //checks if a station is covered by an existing gateway
     if (!s) return 0;
     else if (s->left == x || s->right == x)
         return (has_Gateaway(s) || has_Gateaway(x) || has_Gateaway(x->right) || has_Gateaway(x->left));
@@ -55,8 +55,7 @@ int is_covered(station *s, station *x) {
     return (l || r);
 }
 
-/* prints every station with its gateway / covered state */
-void show_stations(station *root, station *s) {
+void show_stations(station *root, station *s) { //prints stations and their state
     if (!s) return;
     show_stations(root, s->left);
     int cov = (s == root) ? (has_Gateaway(s) || has_Gateaway(s->left) || has_Gateaway(s->right))
@@ -65,29 +64,29 @@ void show_stations(station *root, station *s) {
     show_stations(root, s->right);
 }
 
-void free_stations(station *s) {
+void free_stations(station *s) { //frees the memory
     if (!s) return;
     free_stations(s->left);
     free_stations(s->right);
     free(s);
 }
 
-/* example station tree, 4 levels deep:
+/*
  *               1
  *         2           3
  *       4   5       6   7
  *      8 9  10     11
- * (new_station takes the RIGHT child first, then the left) */
+ * an example of the structure */
 station *station_by_id[NB_NODES];
 
-static void register_stations(station *s) {
+static void register_stations(station *s) { //fills the array of stations
     if (!s) return;
     station_by_id[s->id] = s;
     register_stations(s->left);
     register_stations(s->right);
 }
 
-station *build_station_tree(void) {
+station *build_station_tree(void) { //builds our map
     station *s8 = new_station(8, NULL, NULL), *s9 = new_station(9, NULL, NULL);
     station *s10 = new_station(10, NULL, NULL), *s11 = new_station(11, NULL, NULL);
     station *s7 = new_station(7, NULL, NULL);
@@ -101,8 +100,8 @@ station *build_station_tree(void) {
     return s1;
 }
 
-/* ================= TRUCK ROUTE ================= */
-/* where each node is drawn (0..1), indexed by station id; the depot sits above the root */
+//truck route
+//position of where each node will be drawn
 const point node_pos[NB_NODES] = {
     {0.591, 0.02},                                                         /* depot */
     {0.591, 0.22},                                                         /* 1 */
@@ -111,35 +110,35 @@ const point node_pos[NB_NODES] = {
     {0.045, 0.88}, {0.227, 0.88}, {0.409, 0.88}, {0.682, 0.88}             /* 8, 9, 10, 11 */
 };
 
-/* km of the road from each station up to its parent (the depot for the root) */
+//distance of each node to the parent node
 static const int km_to_parent[NB_NODES] = {0, 4, 6, 4, 3, 5, 3, 2, 3, 2, 4, 3};
 
-/* every station has one city bin (kg in city_kg[station id]); it needs a pickup when nearly full */
-int station_needs_pickup(int node) {
-    if (node < 1 || node >= NB_NODES) return 0;      /* the depot has no bin */
+
+int station_needs_pickup(int node) { //checks if a station needs a pick up(bin is 90% full)
+    if (node < 1 || node >= NB_NODES) return 0;     
     return city_kg[node] >= PICKUP_THRESHOLD * CITY_BIN_CAPACITY;
 }
 
-/* does this station, or anything below it, need a pickup? */
-static int subtree_needs(station *s) {
+
+static int subtree_needs(station *s) { //checks if this tree or anything below it require a pick up
     if (!s) return 0;
     return station_needs_pickup(s->id) || subtree_needs(s->left) || subtree_needs(s->right);
 }
 
-static void add_node(route *r, int id) {
+static void add_node(route *r, int id) { //adds a tree to the route
     if (r->n < 64) r->nodes[r->n++] = id;
 }
 
 /* the truck is at s: go down into every child subtree that needs a pickup, then come back up */
-static void walk(station *s, route *r) {
+static void walk(station *s, route *r) { //truck is at s,walk makes it go down into every subtree that needs a pcik up then come back up
     station *kids[2] = { s->left, s->right };
     for (int i = 0; i < 2; i++) {
         station *c = kids[i];
         if (!c || !subtree_needs(c)) continue;
-        r->km += km_to_parent[c->id];     /* down */
+        r->km += km_to_parent[c->id];  //goes down
         add_node(r, c->id);
         walk(c, r);
-        r->km += km_to_parent[c->id];     /* back up */
+        r->km += km_to_parent[c->id];  //goes back up
         add_node(r, s->id);
     }
 }
