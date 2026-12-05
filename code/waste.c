@@ -196,7 +196,7 @@ void free_waste(waste *w) {
 
 //bins of each category(after classification)
 bin bins[NB_BINS];
-double processed_kg[NB_BINS]                       //our post-classification kg of each bin
+double processed_kg[NB_BINS];                     //our post-classification kg of each bin
 double city_kg[NB_NODES];                         // the city bin
 
 static void init_bin(bin *b, const char *name, double capacity) {
@@ -208,7 +208,7 @@ static void init_bin(bin *b, const char *name, double capacity) {
     b->capacity_kg = capacity;
 }
 
-void init_bins(void) {
+void init_bins(void) { //our classification bins
     init_bin(&bins[0],  "Plastic",       500);
     init_bin(&bins[1],  "Glass",         500);
     init_bin(&bins[2],  "Paper",         400);
@@ -225,13 +225,13 @@ void init_bins(void) {
     init_bin(&bins[13], "Radioactive",    50);
 }
 
-bin *find_bin(const char *name) {
+bin *find_bin(const char *name) { //find a specific bin in our array
     for (int i = 0; i < NB_BINS; i++)
         if (!strcmp(bins[i].name, name)) return &bins[i];
     return NULL;
 }
 
-bool push(bin *b, int id, float kg) {
+bool push(bin *b, int id, float kg) { //adds a classified element to its corresponding bin(adds on top)
     if (b->current_kg + kg > b->capacity_kg) return false;
     bin_element *e = malloc(sizeof(bin_element));
     if (!e) return false;
@@ -245,7 +245,7 @@ bool push(bin *b, int id, float kg) {
     return true;
 }
 
-float pop(bin *b) {                               /* removes the most recent deposit */
+float pop(bin *b) {         //removes the top element and returns its weight                 
     if (!b->first) return 0;
     bin_element *e = b->first;
     float kg = e->weight_kg;
@@ -256,7 +256,7 @@ float pop(bin *b) {                               /* removes the most recent dep
     return kg;
 }
 
-float empty_bin(bin *b) {
+float empty_bin(bin *b) { //empties our classified bin into each corresponding processing procedure(different for each element)
     float freed = b->current_kg;
     printf("%s (LIFO):", b->name);
     while (b->first) {
@@ -269,13 +269,12 @@ float empty_bin(bin *b) {
     return freed;
 }
 
-void recycle_all(void) {
+void recycle_all(void) { //a major processing enforcer(on every single bin)
     for (int i = 0; i < NB_BINS; i++)
         if (bins[i].first || bins[i].current_kg > 0) empty_bin(&bins[i]);
 }
 
-/* processing time: recycle every category bin that is (nearly) full */
-int process_bins(void) {
+int process_bins(void) { //bins that need processing go through it and are emptied
     int n = 0;
     for (int i = 0; i < NB_BINS; i++)
         if (bins[i].current_kg >= 0.9 * bins[i].capacity_kg) {
@@ -285,19 +284,18 @@ int process_bins(void) {
     return n;
 }
 
-void free_bins(void) {
+void free_bins(void) { //frees the bins (memory cleanup)
     for (int i = 0; i < NB_BINS; i++)
         while (bins[i].first) pop(&bins[i]);
 }
 
-void show_bins(FILE *out) {
+void show_bins(FILE *out) { //prints status of all of our post-classified bins ready for processing
     for (int i = 0; i < NB_BINS; i++)
         fprintf(out, "%-14s %7.2f / %7.2f kg (%5.1f%%), %u item(s)\n",
                 bins[i].name, bins[i].current_kg, bins[i].capacity_kg,
                 100.0 * bins[i].current_kg / bins[i].capacity_kg, bins[i].nb_value);
 }
-
-/* ================= CLIENTS ================= */
+//clients
 Client clients[MAX_CLIENTS];
 int nb_clients = 0;
 
