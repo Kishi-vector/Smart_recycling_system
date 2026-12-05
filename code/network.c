@@ -114,14 +114,10 @@ const point node_pos[NB_NODES] = {
 /* km of the road from each station up to its parent (the depot for the root) */
 static const int km_to_parent[NB_NODES] = {0, 4, 6, 4, 3, 5, 3, 2, 3, 2, 4, 3};
 
-/* which station each bin sits at, same order as init_bins() (placeholder layout) */
-static const int bin_station[NB_BINS] = {8, 9, 10, 11, 7, 4, 5, 6, 2, 3, 1, 9, 10, 11};
-
+/* every station has one city bin (kg in city_kg[station id]); it needs a pickup when nearly full */
 int station_needs_pickup(int node) {
-    for (int i = 0; i < NB_BINS; i++)
-        if (bin_station[i] == node && city_kg[i] >= PICKUP_THRESHOLD * bins[i].capacity_kg)
-            return 1;
-    return 0;
+    if (node < 1 || node >= NB_NODES) return 0;      /* the depot has no bin */
+    return city_kg[node] >= PICKUP_THRESHOLD * CITY_BIN_CAPACITY;
 }
 
 /* does this station, or anything below it, need a pickup? */
@@ -167,14 +163,13 @@ int plan_route(station *root, route *r) {
     return r->nb_stops;
 }
 
-/* empty the bins at this station that are over the threshold */
+/* empty the city bin at this station */
 float collect_at(int node) {
     float total = 0;
-    for (int i = 0; i < NB_BINS; i++)
-        if (bin_station[i] == node && city_kg[i] >= PICKUP_THRESHOLD * bins[i].capacity_kg) {
-            total += city_kg[i];
-            city_kg[i] = 0;
-        }
+    if (node >= 1 && node < NB_NODES) {
+        total = city_kg[node];
+        city_kg[node] = 0;
+    }
     printf("%.1f kg of unsorted trash brought to the center\n", total);
     return total;
 }
