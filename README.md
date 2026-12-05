@@ -1,43 +1,64 @@
 # Recycling Center
 
-Smart recycling center in C: decision tree, deposit queue, LIFO bins, clients and points, suspicious deposits, CO2, station network with gateways, truck route.
+Smart recycling center in C. Sensors flag full city bins, a truck collects the unsorted trash along the shortest route through a binary tree of stations, and the center sorts it with a decision tree into category bins. Clients earn points and CO2 savings, and suspicious deposits are held for review.
+
+## How it works
+
+1. Sensors report the kg in each station's city bin.
+2. When a bin is at 90% of 800 kg, the truck goes out. It visits only the branches with a full bin and empties them. Gateways are placed so every station is covered.
+3. The trash it brings enters a queue at the center (first in, first out).
+4. A decision tree of yes/no questions sorts each deposit into one of 14 categories.
+5. Suspicious deposits (very heavy, or the same deposit repeated) are held for an admin to approve or reject.
+6. The rest go onto the stack of their category bin (last in, first out), and the client gets points and CO2 savings.
+7. Category bins at 90% or more are emptied (recycled).
+
+Data structures: binary trees (decision tree, station network, truck route), queue (deposits), stacks (category bins), linked list (held deposits), arrays (clients and their history, city bins, lookup tables).
 
 ## Layout
 
 - `recycling.h`: constants, structs, prototypes
-- `code/waste.c`: tree, queue, bins, clients, suspects, CO2, files
+- `code/waste.c`: decision tree, queue, bins, clients, suspects, CO2, files
 - `code/network.c`: station binary tree, truck route
-- `code/main.c`: console menu (center + client)
-- `code/gui_client.c`: GTK3 client interface
+- `code/main.c`: console menu (client and admin)
+- `code/gui_client.c`: GTK3 interface
+- `gen.c`: optional test-data generator
 - `data/`: input and saved files (run everything from here)
 
-## Build
+## Build and run
 
     make               # builds ./recycling
     make run
     make gui_client    # needs GTK3
     make run-gui
+    make gen           # builds the test-data generator
+    make demo          # generates fresh data, then runs the center
     make clean
 
-Run the console version first. It saves `bins.txt`, `suspects.txt` and `clients.dat`, which the GUI only reads.
+Run the console version first. At startup it reads the sensors, sends the truck if a bin is full, sorts what the truck brought, then opens the menu. On quit it saves `bins.txt`, `suspects.txt`, `clients.dat` and `report.txt`.
+
+The GUI loads those saved files and the sensors, draws the station tree with its gateways, and animates the truck. When the truck finishes, it sorts the deposits. It saves on close.
+
+`make demo` overwrites `deposits.txt`, `sensors.txt` and `answers.txt` in `data/`. Restore them with `git checkout data/`.
+
+Settings are in `recycling.h`: `CITY_BIN_CAPACITY` (800 kg), `PICKUP_THRESHOLD` (0.9) and `SUS_WEIGHT_KG` (200 kg).
 
 ## Input files
 
-One record per line, space-separated, `.` for decimals. Blank lines are ignored; invalid lines are skipped with a warning.
+One record per line, space-separated, `.` for decimals. Blank lines are ignored.
 
 **deposits.txt**: `id type weight_kg date client_id`
 
     1 Plastic 2.5 2026-12-01 101
     3 Cardboard_box 0.6 2026-12-02 102
 
-`id` is a unique positive integer (duplicates are rejected). `type` is up to 19 characters, with `_` for spaces. `date` is `YYYY-MM-DD`.
+`id` is a unique positive integer (duplicates are rejected). `type` is up to 19 characters, with `_` for spaces. `date` is `YYYY-MM-DD`. Invalid lines are skipped with a warning. These are the trash the truck brings, so they are only loaded when a truck goes out.
 
-**sensors.txt**: bin name (spaces allowed), then kg
+**sensors.txt**: `station_id kg`
 
-    Glass 92.5
-    Food waste 40
+    1 320.0
+    8 750.5
 
-Valid names: Plastic, Glass, Paper, Cardboard, Metal, E-waste, Textile, Construction, Garden, Food waste, General waste, Chemical, Biomedical, Radioactive. Unknown names are ignored.
+Stations are 1 to 11 (0 is the depot). A truck goes out only if a station has 720 kg or more (90% of 800). Station ids outside 1 to 11 are ignored, and a malformed line stops the reading.
 
 **answers.txt**: `item question y|n`
 
@@ -67,7 +88,7 @@ Valid names: Plastic, Glass, Paper, Cardboard, Metal, E-waste, Textile, Construc
 
 ## Generated files
 
-`bins.txt`, `suspects.txt`, `clients.dat`, `report.txt` (written on quit). Don't edit them. Delete `clients.dat` if you change `Client` or `MAX_DEPOSITS`.
+Don't edit these.
 
 - `bins.txt`: `bin_index deposit_id kg`, oldest first
 - `suspects.txt`: two lines per deposit, the deposit then the reason
