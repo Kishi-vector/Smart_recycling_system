@@ -10,6 +10,7 @@
 #define MAX_CLIENTS      100
 #define MAX_DEPOSITS     100     /* history per client */
 #define PICKUP_THRESHOLD 0.9     /* bin fill level that triggers a pickup */
+#define CITY_BIN_CAPACITY 800    /* kg, every city bin has the same size */
 #define SUS_WEIGHT_KG    200     /* deposits at or above this are put on hold */
 #define TREE_KG_CO2      21.0    /* kg of CO2 absorbed by one tree in a year */
 
@@ -90,7 +91,7 @@ typedef struct {
 extern int (*ask_hook)(const char *, const char *);
 extern bin bins[NB_BINS];
 extern double processed_kg[NB_BINS];
-extern double city_kg[NB_BINS];
+extern double city_kg[NB_NODES];                  /* kg in the city bin of each station (index 0 unused) */
 extern Client clients[MAX_CLIENTS];
 extern int nb_clients;
 extern station *station_by_id[NB_NODES];
