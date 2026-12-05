@@ -1,0 +1,43 @@
+/* Generates deposits.txt, sensors.txt and answers.txt in the current folder. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* 12 category names, then 3 items that go through the decision tree */
+static const char *TYPES[] = {"Plastic", "Glass", "Paper", "Cardboard", "Metal", "E-waste",
+    "Textile", "Construction", "Garden", "Chemical", "Biomedical", "Radioactive",
+    "Cardboard_box", "Pizza_box", "Banana_peel"};
+
+static const char *NO[] = {"Hazardous?", "Electronic?", "Metal?", "Glass?",
+    "Plastic?", "Cloth?", "Construction?", "Food/plant?"};
+
+static double rnd(double a, double b) { return a + (b - a) * rand() / RAND_MAX; }
+
+int main(int argc, char **argv) {
+    int n = argc > 1 ? atoi(argv[1]) : 20, i, j, hot;
+    FILE *f;
+    srand((unsigned)time(NULL));
+
+    f = fopen("deposits.txt", "w");
+    for (i = 1; i <= n; i++)
+        fprintf(f, "%d %s %.1f 2026-12-%02d %d\n", i, TYPES[rand() % 15],
+                rnd(0.1, 10), 1 + rand() % 5, 101 + rand() % 10);
+    fclose(f);
+
+    /* sensors.txt: station_id kg. One city bin is always nearly full (>= 720 of 800 kg), so a truck goes out */
+    f = fopen("sensors.txt", "w");
+    hot = 1 + rand() % 11;
+    for (i = 1; i <= 11; i++)
+        fprintf(f, "%d %.1f\n", i, i == hot ? rnd(730, 790) : rnd(50, 700));
+    fclose(f);
+
+    f = fopen("answers.txt", "w");
+    for (j = 0; j < 8; j++) fprintf(f, "Cardboard_box %s n\n", NO[j]);
+    fprintf(f, "Cardboard_box Paper-like? y\nCardboard_box Greasy? n\nCardboard_box Thick? y\n");
+    for (j = 0; j < 8; j++) fprintf(f, "Pizza_box %s n\n", NO[j]);
+    fprintf(f, "Pizza_box Paper-like? y\nPizza_box Greasy? y\n");
+    for (j = 0; j < 7; j++) fprintf(f, "Banana_peel %s n\n", NO[j]);
+    fprintf(f, "Banana_peel Food/plant? y\nBanana_peel Garden? n\n");
+    fclose(f);
+    return 0;
+}
