@@ -11,6 +11,9 @@ static const char *TYPES[] = {"Plastic", "Glass", "Paper", "Cardboard", "Metal",
 static const char *NO[] = {"Hazardous?", "Electronic?", "Metal?", "Glass?",
     "Plastic?", "Cloth?", "Construction?", "Food/plant?"};
 
+static const int CAP[] = {500, 500, 400, 400, 600, 300, 300, 1000, 800, 800, 1000, 200, 100, 50};
+static const char *SUS_TYPES[] = {"Metal", "Construction", "Garden", "Plastic", "Glass"};
+
 static double rnd(double a, double b) { return a + (b - a) * rand() / RAND_MAX; }
 
 /* deposits the center must hold or reject, so the admin panel and the warnings have something to show */
@@ -40,6 +43,21 @@ int main(int argc, char **argv) {
     hot = 1 + rand() % 11;
     for (i = 1; i <= 11; i++)
         fprintf(f, "%d %.1f\n", i, i == hot ? rnd(730, 790) : rnd(50, 700));
+    fclose(f);
+
+    f = fopen("bins.txt", "w");
+    hot = rand() % 14;
+    for (i = 0; i < 14; i++) {
+        double fill = CAP[i] * (i == hot ? rnd(0.9, 0.97) : rnd(0.1, 0.6));
+        for (j = 0; j < 3; j++)
+            fprintf(f, "%d %d %.1f\n", i, 5000 + i * 3 + j, fill / 3);
+    }
+    fclose(f);
+
+    f = fopen("suspects.txt", "w");
+    for (i = 0; i < 3; i++)
+        fprintf(f, "%d %s %.1f 2026-12-%02d %d\n%s\n", 9001 + i, SUS_TYPES[rand() % 5],
+                rnd(200, 400), 1 + rand() % 5, 101 + rand() % 10, "very heavy deposit");
     fclose(f);
 
     f = fopen("answers.txt", "w");
