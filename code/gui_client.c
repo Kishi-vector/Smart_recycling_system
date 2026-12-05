@@ -209,6 +209,7 @@ int main(int argc, char **argv) {
     load_clients("clients.dat");
     load_bins("bins.txt");
     load_suspects("suspects.txt");
+    read_sensors("sensors.txt");
 
     GtkWidget *win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(win), "Recycling center");
