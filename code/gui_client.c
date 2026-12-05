@@ -6,6 +6,7 @@
 
 static GtkWidget *area, *stack, *id_entry, *login_msg, *lbl_stats, *lbl_board, *lbl_warn;
 static station *net;
+static waste queue;
 static int me = -1;
 static route cur_route;
 static int anim_seg = 0;
@@ -148,6 +149,14 @@ static gboolean on_draw(GtkWidget *wd, cairo_t *cr, gpointer d) {
     return FALSE;
 }
 
+static void sort_deposits(void) {              /* the trash is at the center: sort it */
+    load_deposits(&queue, "deposits.txt");
+    for (waste_element *e = queue.first; e; e = e->next) register_client(e->e.client_id);
+    process_queue(&queue);
+    process_bins();                            /* processing time: recycle the full bins */
+    if (me >= 0) refresh();                    /* update the stats if a client is logged in */
+}
+
 static gboolean truck_tick(gpointer d) {
     (void)d;
     int a = cur_route.nodes[anim_seg], b = cur_route.nodes[anim_seg + 1];
@@ -166,6 +175,7 @@ static gboolean truck_tick(gpointer d) {
             cur_route.n = 0;
             timer_id = 0;
             gtk_widget_queue_draw(area);
+            sort_deposits();
             return G_SOURCE_REMOVE;
         }
     }
@@ -204,6 +214,7 @@ static GtkWidget *button(GtkWidget *box, const char *text, GCallback cb, gpointe
 int main(int argc, char **argv) {
     gtk_init(&argc, &argv);
     init_bins();
+    init_waste(&queue);
     net = build_station_tree();
     min_Gateway(net);
     load_clients("clients.dat");
