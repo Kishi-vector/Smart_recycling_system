@@ -1,4 +1,8 @@
 build/
 recycling
+gui_client
+gen
+bins.txt
+suspects.txt
 clients.dat
 report.txt
