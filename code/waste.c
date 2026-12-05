@@ -43,7 +43,7 @@ static Node radioactiveq = {"Radioactive?", &radioactive, &medical, NULL, 0};
 
 static Node decision_root = {"Hazardous?", &radioactiveq, &electronic, NULL, 0};
 
-int search(const char *k, Node *root) {           /* points of a category */
+int search(const char *k, Node *root) {           //locates a category in our tree and fetches the points
     if (root == NULL) return 0;
     if (root->category && !strcmp(root->category, k)) return root->points;
     int r = search(k, root->yes);
@@ -51,14 +51,14 @@ int search(const char *k, Node *root) {           /* points of a category */
     return search(k, root->no);
 }
 
-Node *find_leaf(Node *root, const char *cat) {    /* tree node of a category */
+Node *find_leaf(Node *root, const char *cat) {   //locates a category in our tree
     if (!root) return NULL;
     if (root->category && !strcmp(root->category, cat)) return root;
     Node *l = find_leaf(root->yes, cat);
     return l ? l : find_leaf(root->no, cat);
 }
 
-Node *lca(Node *root, Node *p, Node *q) {         /* common ancestor of two nodes */
+Node *lca(Node *root, Node *p, Node *q) {         //finds the common parent of two nodes(used for a complex object)
     if (!root || root == p || root == q) return root;
     Node *l = lca(root->yes, p, q);
     Node *r = lca(root->no, p, q);
@@ -66,14 +66,12 @@ Node *lca(Node *root, Node *p, Node *q) {         /* common ancestor of two node
     return l ? l : r;
 }
 
-Node *common_parent(const char *t1, const char *t2) {   /* compound object */
+Node *common_parent(const char *t1, const char *t2) {   //complex object
     Node *p = find_leaf(&decision_root, t1);
     Node *q = find_leaf(&decision_root, t2);
     return (p && q) ? lca(&decision_root, p, q) : NULL;
 }
 
-/* ================= SAVED y/n ANSWERS ================= */
-/* answers.txt line: item question y/n   (use _ for spaces in the item) */
 #define MAX_ANSWERS 5000
 
 typedef struct {
@@ -86,7 +84,7 @@ static SavedAnswer answers[MAX_ANSWERS];
 static int answer_count = 0;
 static int answers_loaded = 0;
 
-void load_answers(void) {
+void load_answers(void) { //readds our answers.txt into the answers array
     if (answers_loaded) return;
     answers_loaded = 1;
 
@@ -120,7 +118,7 @@ void load_answers(void) {
     printf("[INFO] Loaded %d answers.\n", answer_count);
 }
 
-int lookup_answer(const char *q, const char *item) {
+int lookup_answer(const char *q, const char *item) { //finds the saved answer for that item
     load_answers();
     for (int i = 0; i < answer_count; i++)
         if (!strcmp(answers[i].item, item) && !strcmp(answers[i].question, q))
@@ -128,7 +126,7 @@ int lookup_answer(const char *q, const char *item) {
     return -1;
 }
 
-int ask(const char *q, const char *item) {
+int ask(const char *q, const char *item) { //1 is yes, 0 is no
     if (ask_hook) return ask_hook(q, item);
 
     int r = lookup_answer(q, item);
@@ -145,7 +143,7 @@ int ask(const char *q, const char *item) {
     return c == 'y' || c == 'Y';
 }
 
-Node *classify(const char *item) {
+Node *classify(const char *item) { //uses the functions above to classify our item
     Node *leaf = find_leaf(&decision_root, item);
     if (leaf) return leaf;
     Node *n = &decision_root;
@@ -159,17 +157,17 @@ Node *classify(const char *item) {
         n = (complex || ask(n->question, item)) ? n->yes : n->no;
     return n;
 }
-void init_waste(waste *w) {
+void init_waste(waste *w) { //initializes a waste queue
     w->first = NULL;
     w->last = NULL;
     w->nb_values = 0;
 }
 
-bool is_emptywaste(waste *w) {
+bool is_emptywaste(waste *w) { //checks if our queue is empty (true=empty)
     return w->nb_values == 0;
 }
 
-void enqueue(waste *w, Deposit d) {
+void enqueue(waste *w, Deposit d) { //adds a deposit into our queue
     waste_element *k = malloc(sizeof(waste_element));
     if (!k) return;
     k->e = d;
