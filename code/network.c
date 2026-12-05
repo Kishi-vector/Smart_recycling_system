@@ -152,10 +152,10 @@ int plan_route(station *root, route *r) { //builds the path for our truck
     if (!r->nb_stops || !subtree_needs(root)) return 0;
 
     add_node(r, 0);
-    r->km += km_to_parent[root->id];     //up
+    r->km += km_to_parent[root->id];     //down
     add_node(r, root->id);
     walk(root, r);
-    r->km += km_to_parent[root->id];     //down
+    r->km += km_to_parent[root->id];     //up
     add_node(r, 0);
     return r->nb_stops;
 }
