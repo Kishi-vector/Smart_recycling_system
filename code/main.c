@@ -97,7 +97,7 @@ static int send_truck(void) {
 static void admin_menu(void) {
     int choice;
     do {
-        printf("\n=== ADMIN ===\n1. Bins\n2. Held deposits\n3. Approve deposit\n4. Reject deposit\n5. Stations\n6. Truck\n0. Back\n");
+        printf("\n=== ADMIN ===\n1. Bins\n2. Held deposits\n3. Approve deposit\n4. Reject deposit\n5. Stations\n6. Truck\n7. Clients\n0. Back\n");
         choice = read_int("> ");
         switch (choice) {
         case 1: show_bins(stdout); break;
@@ -106,6 +106,7 @@ static void admin_menu(void) {
         case 4: printf(reject_suspect(read_int("Deposit id: ")) ? "Rejected.\n" : "Not found.\n"); break;
         case 5: show_stations(net, net); break;
         case 6: send_truck(); break;
+        case 7: if (!nb_clients) printf("(none)\n"); else show_clients(stdout); break;
         }
     } while (choice != 0);
 }
