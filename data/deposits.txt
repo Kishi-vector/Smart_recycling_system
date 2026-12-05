@@ -1,3 +1,4 @@
+//this file is generated from our trucks
 1 Plastic 12.5 2026-12-01 1
 2 Glass 30 2026-12-01 1
 3 Metal 40 2026-12-02 2
