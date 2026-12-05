@@ -199,6 +199,7 @@ void free_waste(waste *w) {
 /* ================= BINS (stacks) ================= */
 bin bins[NB_BINS];
 double processed_kg[NB_BINS];
+double city_kg[NB_BINS];
 
 static void init_bin(bin *b, const char *name, double capacity) {
     strncpy(b->name, name, sizeof(b->name) - 1);
