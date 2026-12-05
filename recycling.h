@@ -138,7 +138,7 @@ int   reject_suspect(int id);
 void  show_co2(FILE *out);
 double client_co2(Client *c);                     /* kg of CO2 saved by one client */
 int   show_warnings(FILE *out, int client_id);          /* prints the client's deposits on hold, returns how many */
-void  process_deposit(Deposit d);
+void  judge_deposit(Deposit d);
 void  process_queue(waste *w);
 
 int   load_deposits(waste *w, const char *file);
