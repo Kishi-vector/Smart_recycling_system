@@ -119,6 +119,7 @@ bool  push(bin *b, int id, float kg);
 float pop(bin *b);
 float empty_bin(bin *b);
 void  recycle_all(void);
+int   process_bins(void);                          /* empties the category bins that are nearly full */
 void  free_bins(void);
 void  show_bins(FILE *out);
 
