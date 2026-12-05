@@ -119,7 +119,7 @@ static const int bin_station[NB_BINS] = {8, 9, 10, 11, 7, 4, 5, 6, 2, 3, 1, 9, 1
 
 int station_needs_pickup(int node) {
     for (int i = 0; i < NB_BINS; i++)
-        if (bin_station[i] == node && bins[i].current_kg >= PICKUP_THRESHOLD * bins[i].capacity_kg)
+        if (bin_station[i] == node && city_kg[i] >= PICKUP_THRESHOLD * bins[i].capacity_kg)
             return 1;
     return 0;
 }
@@ -171,8 +171,11 @@ int plan_route(station *root, route *r) {
 float collect_at(int node) {
     float total = 0;
     for (int i = 0; i < NB_BINS; i++)
-        if (bin_station[i] == node && bins[i].current_kg >= PICKUP_THRESHOLD * bins[i].capacity_kg)
-            total += empty_bin(&bins[i]);
+        if (bin_station[i] == node && city_kg[i] >= PICKUP_THRESHOLD * bins[i].capacity_kg) {
+            total += city_kg[i];
+            city_kg[i] = 0;
+        }
+    printf("%.1f kg of unsorted trash brought to the center\n", total);
     return total;
 }
 
