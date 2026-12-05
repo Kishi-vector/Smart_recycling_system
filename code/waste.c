@@ -276,6 +276,17 @@ void recycle_all(void) {
         if (bins[i].first || bins[i].current_kg > 0) empty_bin(&bins[i]);
 }
 
+/* processing time: recycle every category bin that is (nearly) full */
+int process_bins(void) {
+    int n = 0;
+    for (int i = 0; i < NB_BINS; i++)
+        if (bins[i].current_kg >= 0.9 * bins[i].capacity_kg) {
+            empty_bin(&bins[i]);
+            n++;
+        }
+    return n;
+}
+
 void free_bins(void) {
     for (int i = 0; i < NB_BINS; i++)
         while (bins[i].first) pop(&bins[i]);
