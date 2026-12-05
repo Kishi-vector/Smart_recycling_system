@@ -505,7 +505,7 @@ int load_deposits(waste *w, const char *file) {
 }
 
 /* sensors.txt line: bin name, then kg (e.g. "Glass 92.0" or "Food waste 40") */
-int _sensors(const char *file) {
+int read_sensors(const char *file) {
     FILE *f = fopen(file, "r");
     if (!f) { printf("Cannot open %s\n", file); return 0; }
     char line[100];
@@ -518,7 +518,7 @@ int _sensors(const char *file) {
         double kg = atof(sp + 1);
         bin *b = find_bin(line);
         if (!b) continue;
-        b->current_kg = kg;
+        city_kg[b - bins] = kg;
         n++;
         if (kg >= 0.9 * b->capacity_kg)
             printf("[SENSOR ALERT] bin %s is over 90%% full (%.1f / %.1f kg)\n", b->name, kg, b->capacity_kg);
