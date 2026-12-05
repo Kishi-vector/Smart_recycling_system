@@ -611,6 +611,7 @@ int load_suspects(const char *file) {
         reason[strcspn(reason, "\n")] = '\0';
         for (char *p = d.type; *p; p++) if (*p == '_') *p = ' ';
         add_suspect(d, reason);
+        register_client(d.client_id);
         n++;
     }
     fclose(f);
