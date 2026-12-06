@@ -989,6 +989,7 @@ static void on_quit(GtkWidget *w, gpointer d)
     save_clients("clients.dat");
     save_bins("bins.txt");
     save_suspects("suspects.txt");
+    write_report("report.txt");
     gtk_main_quit();
 }
 
