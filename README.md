@@ -10,7 +10,7 @@ Admin console version for monitoring+a gui for clients
     make run        # the admin console
     make run-gui    # the client gui
 
-For a detailed report: cat data/report.txt
+For a detailed report: cat data/report.txt (after quitting the admin console)
 
 ## How it works
 
