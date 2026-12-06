@@ -4,7 +4,7 @@
 #include "recycling.h"
 
 int (*ask_hook)(const char *, const char *) = NULL;
-
+//comments here are in english//
 //our decision tree
 static Node radioactive = {NULL, NULL, NULL, "Radioactive", 20};
 static Node biomedical = {NULL, NULL, NULL, "Biomedical", 20};
