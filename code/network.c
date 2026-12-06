@@ -1,3 +1,4 @@
+//most of these functions are inspired by leet-code problems i solved this semester and felt that it's pertinent to add them here as long as it serves a purpose
 #include <stdio.h>
 #include <stdlib.h>
 #include "recycling.h"
