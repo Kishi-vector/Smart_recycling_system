@@ -2,24 +2,25 @@
 
 A C simulation of a recycling center. Sensors report how full city bins are,
 a truck collects the full ones, and the trash is sorted, scored, and reported.
-Console version plus a GTK GUI.
+Admin console version for monitoring+a gui for clients
 
-## Run
+## How to run
 
-    make gen        # generate test data (also deletes clients.dat)
-    make run        # console version, type 0 to quit
-    make run-gui    # GUI (needs GTK 3)
+    make gen        # generates our data
+    make run        # the admin console
+    make run-gui    # the client gui
 
-Quitting the console version writes data/report.txt.
+For a detailed report: cat data/report.txt
 
 ## How it works
 
-- Stations form a binary tree. Gateways are placed to cover all of them.
-- The truck only goes into branches with a bin at 90% or more.
-- Deposits go through a queue, then a decision tree picks the category.
-- Each category has a stack with a capacity. At 90% it gets emptied.
+- Stations form a binary tree. Gateways are placed to cover all of them by repeating the messages of the sensors in each station.
+- Once a station's bin reaches 90%, the truck is alerted and has to collect it.
+- Deposits are delivered to our center through deposits.txt where they go through a queue, then a decision tree picks the category.
+- Each category has a stack with a capacity. At 90% it gets emptied for processing reasons that are fit for each type
 - Clients are an array of structs, saved to clients.dat.
 - Heavy or repeated deposits are held in a linked list for admin approval.
+- Further calculations reveal the points and rank of each client depending on his contributions.
 
 ## Files
 
@@ -29,7 +30,3 @@ Quitting the console version writes data/report.txt.
 - code/network.c: station tree and truck route
 - gen.c: makes the test data
 
-## Known issues
-
-- The GUI doesn't write report.txt.
-- Rerunning without `make gen` can reject deposits as duplicates.
