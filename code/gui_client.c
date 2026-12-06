@@ -149,12 +149,12 @@ static gboolean on_draw(GtkWidget *wd, cairo_t *cr, gpointer d) {
     return FALSE;
 }
 
-static void sort_deposits(void) {              /* the trash is at the center: sort it */
+static void sort_deposits(void) {              //trash at the center
     load_deposits(&queue, "deposits.txt");
     for (waste_element *e = queue.first; e; e = e->next) register_client(e->e.client_id);
     process_queue(&queue);
-    process_bins();                            /* processing time: recycle the full bins */
-    if (me >= 0) refresh();                    /* update the stats if a client is logged in */
+    process_bins();                           //recycling 
+    if (me >= 0) refresh();                    //update if a client is logged in
 }
 
 static gboolean truck_tick(gpointer d) {
