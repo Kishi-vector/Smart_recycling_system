@@ -1,5 +1,4 @@
-// Console version. Build: gcc main.c waste.c network.c -o recycling
-// (the graphical version is gui.c, built on its own)
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +14,7 @@
 static waste queue;
 static station *net;
 
-/* reads one line, skipping blank ones (the decision tree may leave a newline in the input) */
+//reads line by line
 static int read_line(const char *msg, char *line, int size) {
     do {
         printf("%s", msg);
@@ -36,8 +35,8 @@ static void save_all(void) {
     write_report(FILE_REPORT);
 }
 
-/* ================= CLIENT ================= */
-static int by_points(const void *a, const void *b) {      /* sort client indexes, best first */
+//clients
+static int by_points(const void *a, const void *b) {      //sorted by points
     double pa = clients[*(const int *)a].points, pb = clients[*(const int *)b].points;
     return (pb > pa) - (pb < pa);
 }
@@ -84,7 +83,7 @@ static void client_menu(int me) {
     } while (choice != 0);
 }
 
-/* ================= CENTER SIDE (runs by itself at startup) ================= */
+//a truck is sent
 static int send_truck(void) {
     route r;
     if (!plan_route(net, &r)) { printf("No city bin is over %.0f%% full, no trip needed.\n", PICKUP_THRESHOLD * 100); return 0; }
@@ -93,7 +92,7 @@ static int send_truck(void) {
         if (station_needs_pickup(r.nodes[i])) { printf("Station %d: ", r.nodes[i]); collect_at(r.nodes[i]); }
     return 1;
 }
-/* ================= ADMIN ================= */
+//admin panel
 static void admin_menu(void) {
     int choice;
     do {
@@ -111,7 +110,7 @@ static void admin_menu(void) {
     } while (choice != 0);
 }
 
-/* ================= MAIN ================= */
+//the main function
 int main(void) {
     init_bins();
     init_waste(&queue);
@@ -121,13 +120,13 @@ int main(void) {
     load_bins(FILE_BINS);
     load_suspects(FILE_SUSPECTS);
 
-    /* the center's side, no menu: sensors, then the truck if a bin is full, then the trash it brought is sorted */
+
     read_sensors(FILE_SENSORS);
     if (send_truck()) {
         load_deposits(&queue, FILE_DEPOSITS);
         for (waste_element *e = queue.first; e; e = e->next) register_client(e->e.client_id);
         process_queue(&queue);
-        process_bins();                           /* processing time: recycle the full bins */
+        process_bins();                         
     }
 
     int choice;
