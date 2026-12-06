@@ -32,12 +32,12 @@ static void bad_deposits(FILE *f, int id) {
 int main(int argc, char **argv) {
     int n = argc > 1 ? atoi(argv[1]) : 20, i, j, hot;
     FILE *f;
-    srand((unsigned)time(NULL));
+    srand((unsigned)time(NULL));//random generator so each run is different
 
     f = fopen("deposits.txt", "w");
     for (i = 1; i <= n; i++) {
         // 1 in 5 is a complex item
-        const char *t = rand() % 5 == 0 ? COMPLEX[rand() % 4] : TYPES[rand() % 15];
+        const char *t = rand() % 5 == 0 ? COMPLEX[rand() % 4] : TYPES[rand() % 15];//approxmately one in 5 items is complex
         fprintf(f, "%d %s %.1f 2026-12-%02d %d\n", i, t,
                 rnd(0.1, 10), 1 + rand() % 5, 101 + rand() % 10);
     }
@@ -46,7 +46,7 @@ int main(int argc, char **argv) {
 
     // sensors.txt: station id and kg, one bin is always almost full so the truck leaves
     f = fopen("sensors.txt", "w");
-    hot = 1 + rand() % 11;
+    hot = 1 + rand() % 11;//"hot" bin is always almost full so we have a reason to leave
     for (i = 1; i <= 11; i++)
         fprintf(f, "%d %.1f\n", i, i == hot ? rnd(730, 790) : rnd(50, 700));
     fclose(f);
@@ -54,7 +54,7 @@ int main(int argc, char **argv) {
     f = fopen("bins.txt", "w");
     hot = rand() % 14;
     for (i = 0; i < 14; i++) {
-        double fill = CAP[i] * (i == hot ? rnd(0.9, 0.97) : rnd(0.1, 0.6));
+        double fill = CAP[i] * (i == hot ? rnd(0.9, 0.97) : rnd(0.1, 0.6));//hot bin always full
         for (j = 0; j < 3; j++)
             fprintf(f, "%d %d %.1f\n", i, 5000 + i * 3 + j, fill / 3);
     }
@@ -62,11 +62,11 @@ int main(int argc, char **argv) {
 
     f = fopen("suspects.txt", "w");
     for (i = 0; i < 3; i++)
-        fprintf(f, "%d %s %.1f 2026-12-%02d %d\n%s\n", 9001 + i, SUS_TYPES[rand() % 5],
+        fprintf(f, "%d %s %.1f 2026-12-%02d %d\n%s\n", 9001 + i, SUS_TYPES[rand() % 5],//writes sus deposits 
                 rnd(200, 400), 1 + rand() % 5, 101 + rand() % 10, "very heavy deposit");
     fclose(f);
 
-    f = fopen("answers.txt", "w");
+    f = fopen("answers.txt", "w");//some examples
     for (j = 0; j < 8; j++) fprintf(f, "Cardboard_box %s n\n", NO[j]);
     fprintf(f, "Cardboard_box Paper-like? y\nCardboard_box Greasy? n\nCardboard_box Thick? y\n");
     for (j = 0; j < 8; j++) fprintf(f, "Pizza_box %s n\n", NO[j]);
