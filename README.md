@@ -28,3 +28,5 @@ Pour un rapport détaillé : cat data/report.txt (après avoir quitté la consol
 - code/waste.c : file, piles, arbre de décision, clients, fichiers
 - code/network.c : arbre des stations et trajet du camion
 - gen.c : génère les données de test
+#Other:
+ -we got two versions of the "gui", a more simple yet expressive one is available upon request
