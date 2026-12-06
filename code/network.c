@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "recycling.h"
-
+//comments here are in english//
 //this part handles our network of stations
 station *new_station(int id, station *righty, station *lefty) {   //creates a new station
     station *s = calloc(1, sizeof(station));
