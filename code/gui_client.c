@@ -1,7 +1,4 @@
-/* Interface graphique GTK3 du centre de recyclage.
- * Le back (waste.c, network.c, recycling.h) n'est PAS modifie : on les inclut comme avant.
- * Build : make gui_client   |   Lancer depuis data/ : ../gui_client
- */
+// Interface graphique GTK3 du centre de recyclage.
 #include <stdio.h>
 #include <math.h>
 #include <stdarg.h>
@@ -11,7 +8,7 @@
 #include "waste.c"
 #include "network.c"
 
-/* ---------- etat de l'interface ---------- */
+//etats
 static GtkWidget *win, *area, *stack;
 static GtkWidget *id_entry, *login_msg;
 static GtkWidget *lbl_name, *val_points, *val_co2, *val_rank, *val_trees;
@@ -22,15 +19,15 @@ static GtkWidget *dep_client, *dep_type, *dep_weight, *dep_msg, *log_view;
 
 static station *net;
 static waste queue;
-static int me = -1;       /* index du client connecte, -1 = personne */
-static int sel_node = -1; /* station cliquee sur la carte */
+static int me = -1;       //index de client connecte
+static int sel_node = -1; //station clique
 static route cur_route;
 static int anim_seg = 0;
 static double anim_t = 0, truck_x, truck_y;
 static guint timer_id = 0;
-static guint sim_id = 0;        /* timer du simulateur de capteurs */
-static int deposits_loaded = 0; /* deposits.txt n'est lu qu'une fois */
-static double truck_kg = 0;     /* kg ramenes par la tournee en cours */
+static guint sim_id = 0;           
+static int deposits_loaded = 0; //on lit deposits.txt une seule fois
+static double truck_kg = 0;     //kgs de cette tour
 static GtkWidget *lbl_gw;       /* texte sous la carte : passerelles */
 static int gw_failed[NB_NODES]; /* 1 = passerelle de cette station en panne */
 static GtkWidget *lbl_status;   /* pastille "Camion : ..." dans le bandeau */
