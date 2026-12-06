@@ -8,6 +8,9 @@ static const char *TYPES[] = {"Plastic", "Glass", "Paper", "Cardboard", "Metal",
     "Textile", "Construction", "Garden", "Chemical", "Biomedical", "Radioactive",
     "Cardboard_box", "Pizza_box", "Banana_peel"};
 
+/* complex items: two categories in one object, resolved with the common parent (lca) */
+static const char *COMPLEX[] = {"Glass_Metal", "Plastic_Glass", "Metal_E-waste", "Textile_Plastic"};
+
 static const char *NO[] = {"Hazardous?", "Electronic?", "Metal?", "Glass?",
     "Plastic?", "Cloth?", "Construction?", "Food/plant?"};
 
@@ -32,9 +35,12 @@ int main(int argc, char **argv) {
     srand((unsigned)time(NULL));
 
     f = fopen("deposits.txt", "w");
-    for (i = 1; i <= n; i++)
-        fprintf(f, "%d %s %.1f 2026-12-%02d %d\n", i, TYPES[rand() % 15],
+    for (i = 1; i <= n; i++) {
+        /* about 1 deposit in 5 is a complex item */
+        const char *t = rand() % 5 == 0 ? COMPLEX[rand() % 4] : TYPES[rand() % 15];
+        fprintf(f, "%d %s %.1f 2026-12-%02d %d\n", i, t,
                 rnd(0.1, 10), 1 + rand() % 5, 101 + rand() % 10);
+    }
     bad_deposits(f, n + 1);
     fclose(f);
 
@@ -67,6 +73,7 @@ int main(int argc, char **argv) {
     fprintf(f, "Pizza_box Paper-like? y\nPizza_box Greasy? y\n");
     for (j = 0; j < 7; j++) fprintf(f, "Banana_peel %s n\n", NO[j]);
     fprintf(f, "Banana_peel Food/plant? y\nBanana_peel Garden? n\n");
+    for (j = 0; j < 4; j++) fprintf(f, "%s Complex? y\n", COMPLEX[j]);
     fclose(f);
     return 0;
 }
