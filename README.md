@@ -1,32 +1,30 @@
-# Smart Recycling System
+# Système de recyclage intelligent
 
-A C simulation of a recycling center. Sensors report how full city bins are,
-a truck collects the full ones, and the trash is sorted, scored, and reported.
-Admin console version for monitoring+a gui for clients
+Une simulation en C d'un centre de recyclage. Des capteurs signalent le niveau de remplissage des bacs de la ville, un camion collecte les bacs pleins, puis les déchets sont triés, notés et consignés dans un rapport.
+Version console pour l'administrateur + interface graphique pour les clients.
 
-## How to run
+## Comment l'exécuter
 
-    make gen        # generates our data
-    make run        # the admin console
-    make run-gui    # the client gui
+    make gen        # génère nos données
+    make run        # la console d'administration
+    make run-gui    # l'interface graphique client
 
-For a detailed report: cat data/report.txt (after quitting the admin console)
+Pour un rapport détaillé : cat data/report.txt (après avoir quitté la console d'administration)
 
-## How it works
+## Fonctionnement
 
-- Stations form a binary tree. Gateways are placed to cover all of them by repeating the messages of the sensors in each station.
-- Once a station's bin reaches 90%, the truck is alerted and has to collect it.
-- Deposits are delivered to our center through deposits.txt where they go through a queue, then a decision tree picks the category.
-- Each category has a stack with a capacity. At 90% it gets emptied for processing reasons that are fit for each type
-- Clients are an array of structs, saved to clients.dat.
-- Heavy or repeated deposits are held in a linked list for admin approval.
-- Further calculations reveal the points and rank of each client depending on his contributions.
+- Les stations forment un arbre binaire. Des passerelles sont placées pour toutes les couvrir en répétant les messages des capteurs de chaque station.
+- Dès que le bac d'une station atteint 90 %, le camion est alerté et doit le collecter.
+- Les dépôts parviennent à notre centre via deposits.txt, passent par une file d'attente, puis un arbre de décision choisit la catégorie.
+- Chaque catégorie possède une pile avec une capacité. À 90 %, elle est vidée pour un traitement adapté à chaque type.
+- Les clients sont un tableau de structures, sauvegardé dans clients.dat.
+- Les dépôts lourds ou répétés sont conservés dans une liste chaînée en attente de l'approbation de l'administrateur.
+- D'autres calculs déterminent les points et le rang de chaque client selon ses contributions.
 
-## Files
+## Fichiers
 
-- code/main.c: console version
-- code/gui_client.c: GTK version
-- code/waste.c: queue, stacks, decision tree, clients, files
-- code/network.c: station tree and truck route
-- gen.c: makes the test data
-
+- code/main.c : version console
+- code/gui_client.c : version GTK
+- code/waste.c : file, piles, arbre de décision, clients, fichiers
+- code/network.c : arbre des stations et trajet du camion
+- gen.c : génère les données de test
