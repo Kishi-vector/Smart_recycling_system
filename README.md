@@ -7,7 +7,7 @@ Version console pour l'administrateur + interface graphique pour les clients.
 
     make gen        # génère nos données
     make run        # la console d'administration
-    make run-gui    # l'interface graphique client
+    make run-gui    # l'interface graphique admin/client
 
 Pour un rapport détaillé : cat data/report.txt (après avoir quitté la console d'administration)
 
