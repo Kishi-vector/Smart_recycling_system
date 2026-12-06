@@ -1,14 +1,14 @@
-/* Generates deposits.txt (with a few bad ones at the end), sensors.txt and answers.txt in the current folder. */
+// makes the test files (deposits, sensors, bins, suspects, answers) in the current folder
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
-/* 12 category names, then 3 items that go through the decision tree */
+// the 12 categories, then 3 items that go through the tree
 static const char *TYPES[] = {"Plastic", "Glass", "Paper", "Cardboard", "Metal", "E-waste",
     "Textile", "Construction", "Garden", "Chemical", "Biomedical", "Radioactive",
     "Cardboard_box", "Pizza_box", "Banana_peel"};
 
-/* complex items: two categories in one object, resolved with the common parent (lca) */
+// complex items, two categories in one object (they use the common parent)
 static const char *COMPLEX[] = {"Glass_Metal", "Plastic_Glass", "Metal_E-waste", "Textile_Plastic"};
 
 static const char *NO[] = {"Hazardous?", "Electronic?", "Metal?", "Glass?",
@@ -19,14 +19,14 @@ static const char *SUS_TYPES[] = {"Metal", "Construction", "Garden", "Plastic", 
 
 static double rnd(double a, double b) { return a + (b - a) * rand() / RAND_MAX; }
 
-/* deposits the center must hold or reject, so the admin panel and the warnings have something to show */
+// bad deposits, so the admin panel and the warnings have something to show
 static void bad_deposits(FILE *f, int id) {
-    fprintf(f, "%d Metal 250.0 2026-12-05 101\n", id);          /* held: very heavy (admin option 2) */
+    fprintf(f, "%d Metal 250.0 2026-12-05 101\n", id);          // held: very heavy
     fprintf(f, "%d Glass 3.0 2026-12-05 101\n", id + 1);
-    fprintf(f, "%d Glass 3.0 2026-12-05 101\n", id + 1);        /* rejected: duplicate id */
+    fprintf(f, "%d Glass 3.0 2026-12-05 101\n", id + 1);        // rejected: duplicate id
     fprintf(f, "%d Radioactive 40.0 2026-12-05 101\n", id + 2);
-    fprintf(f, "%d Radioactive 40.0 2026-12-05 102\n", id + 3); /* rejected: bin full (50 kg) */
-    fprintf(f, "%d Plastic -2.0 2026-12-05 101\n", id + 4);      /* skipped with a warning: invalid weight */
+    fprintf(f, "%d Radioactive 40.0 2026-12-05 102\n", id + 3); // rejected: bin full (50 kg)
+    fprintf(f, "%d Plastic -2.0 2026-12-05 101\n", id + 4);      // skipped: invalid weight
 }
 
 int main(int argc, char **argv) {
@@ -36,7 +36,7 @@ int main(int argc, char **argv) {
 
     f = fopen("deposits.txt", "w");
     for (i = 1; i <= n; i++) {
-        /* about 1 deposit in 5 is a complex item */
+        // 1 in 5 is a complex item
         const char *t = rand() % 5 == 0 ? COMPLEX[rand() % 4] : TYPES[rand() % 15];
         fprintf(f, "%d %s %.1f 2026-12-%02d %d\n", i, t,
                 rnd(0.1, 10), 1 + rand() % 5, 101 + rand() % 10);
@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
     bad_deposits(f, n + 1);
     fclose(f);
 
-    /* sensors.txt: station_id kg. One city bin is always nearly full (>= 720 of 800 kg), so a truck goes out */
+    // sensors.txt: station id and kg, one bin is always almost full so the truck leaves
     f = fopen("sensors.txt", "w");
     hot = 1 + rand() % 11;
     for (i = 1; i <= 11; i++)
