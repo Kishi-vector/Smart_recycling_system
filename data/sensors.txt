@@ -1,3 +1,4 @@
 9 750
 3 730
 7 300
+//id and kgs of said station (these files are for format explaining reasons)
