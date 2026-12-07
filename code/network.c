@@ -130,7 +130,7 @@ static void add_node(route *r, int id) { //adds a tree to the route
     if (r->n < 64) r->nodes[r->n++] = id;
 }
 
-/* the truck is at s: go down into every child subtree that needs a pickup, then come back up */
+
 static void walk(station *s, route *r) { //truck is at s,walk makes it go down into every subtree that needs a pcik up then come back up
     station *kids[2] = { s->left, s->right };
     for (int i = 0; i < 2; i++) {
