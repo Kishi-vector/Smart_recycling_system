@@ -30,4 +30,4 @@ Pour un rapport détaillé : cat data/report.txt (après avoir quitté la consol
 - gen.c : génère les données de test
 ## Autres
 
-- J'ai deux versions de l'interface graphique. Une version plus simple mais expressive est disponible sur demande.
+- J'ai deux versions de l'interface graphique. Une version plus simple mais expressive est disponible sur demande.(via mail)
