@@ -143,7 +143,7 @@ int ask(const char *q, const char *item) { //1 is yes, 0 is no
     return c == 'y' || c == 'Y';
 }
 
-Node *classify(const char *item) { //uses the functions above to classify our item
+Node *classify(const char *item) { //uses the functions above to classify our item(pops a question if said item is nto registered in our databse)
     Node *leaf = find_leaf(&decision_root, item);
     if (leaf) return leaf;
     Node *n = &decision_root;
