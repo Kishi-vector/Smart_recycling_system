@@ -14,4 +14,9 @@ Banana_peel Cloth? n
 Banana_peel Construction? n
 Banana_peel Food/plant? y
 Banana_peel Garden? n
+
+
+Plastic_Metal Complex? y
+
+
 //pre-saved y/n answers for our items,a clunky design but this is supposedly done by an ai (if something isnt classified here or in the basic types a y/n question pop)
